@@ -1,0 +1,137 @@
+# ModnyVR Voice Patient Simulator
+
+An educational prototype with a FastAPI orchestrator, a synthetic patient, a
+private per-turn coaching assistant and an end-of-session assessor. A basic
+Streamlit interface supports typed questions or recorded microphone turns.
+Each new consultation selects a case at random without showing its diagnosis.
+
+## Important limitations
+
+- **Not clinical software.** The cases, examination suggestions, scores and
+  feedback are synthetic drafts and need review and approval by a qualified
+  optometrist or ophthalmologist before teaching or assessment use.
+- All patient voices are AI-generated. Model output may be inaccurate,
+  inconsistent or incomplete; scores are not validated assessments.
+- Use synthetic information only. Transcript and case data are sent to OpenAI;
+  check your organization's privacy and data policies before use. Do not enter
+  real patient information.
+- This is a local, single-process prototype: sessions live only in memory and
+  disappear on restart. There is no authentication or access control. Do not
+  expose either service to an untrusted network, and do not run multiple
+  backend workers expecting shared sessions.
+- Microphone input is a manually recorded turn, not continuous listening.
+  Approximately one second of silence detection, interruption/barge-in, real
+  streaming, and direct audio-to-audio conversation are not implemented.
+  Response latency is not guaranteed.
+
+## Setup on Windows
+
+Requires Python 3.11 or newer. From this project directory in PowerShell:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Use another installed Python version if 3.13 is unavailable. Edit `.env` and
+set `OPENAI_API_KEY` to a valid key with access to the configured models and
+appropriate billing. Never commit or share the key. Start the services from
+the project directory so `.env` is found:
+
+```powershell
+# Terminal 1
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --port 8000
+
+# Terminal 2
+.\.venv\Scripts\python.exe -m streamlit run frontend\streamlit_app.py
+```
+
+Open the URL printed by Streamlit; the backend health endpoint is
+http://localhost:8000/health. The health check reports configuration, not
+whether the key, billing, or model access actually works.
+
+## Demo
+
+1. Select any combination of patient traits and an anxiety level, then start a
+   consultation. A case is selected randomly; with only two included cases,
+   repeats are possible.
+2. The patient opening is spoken when available. Allow microphone access,
+   record your question, stop recording, and press **Send to patient**. The
+   recording is transcribed and the text is sent to the patient model. You
+   can type instead; clear the recording before sending a typed question.
+3. Patient replies play automatically when available. If your browser blocks
+   autoplay, press play on the audio player. Check the displayed transcript
+   and private assistant guidance, and repeat as needed.
+4. End the consultation to generate the structured feedback report.
+
+Standalone commands such as `look up`, `please look left`, `look down` and
+`look right` are recorded as examination commands and produce no patient speech.
+The API returns `command` values such as `look_up`; it does **not** operate a
+visual patient or execute examination actions. An Unreal or other client must
+implement that integration. Combined instructions and questions are treated
+as conversation, not commands.
+
+Each turn returns `latency_ms`: elapsed backend time from receipt of the turn
+request through transcription, patient response, coaching and speech
+generation, including waiting for the session lock. It excludes microphone
+recording, network transfer and browser playback, so it is not end-to-end
+silence-to-speech latency. Speech synthesis and coaching run concurrently once
+the patient response is ready. If speech generation fails, the completed text
+turn remains available and an explicit warning is returned.
+
+Use Chrome or Edge for microphone recording: VS Code's integrated browser may
+fail to finish a recording. If recording fails, check browser microphone permission and the selected input
+device. If transcription or patient speech fails, check the backend logs,
+OpenAI model access, and billing. The health check cannot verify these.
+
+## Configuration
+
+The `.env.example` lists model and voice settings. Model access and pricing
+depend on your OpenAI project; select models available to you. The Speech API
+model `gpt-4o-mini-tts` is scheduled to shut down on 6 January 2027; OpenAI
+recommends migrating to Realtime, which requires a different API workflow.
+Consult the current [OpenAI audio documentation](https://developers.openai.com/api/docs/guides/text-to-speech).
+
+## API and extending cases
+
+- `GET /health` and `GET /cases`
+- `POST /sessions` with optional `personality_traits` (a list), `anxiety_level`
+  and `student_name`; omitting `case_id` randomly selects a case. An explicit
+  `case_id` and the legacy single `personality` field remain supported for
+  integrations. When both personality fields are provided, `personality_traits`
+  takes precedence. The response includes patient name and age but not the
+  case ID or diagnosis, plus the opening statement and, when available,
+  `audio_base64` or `audio_error`.
+- `GET /sessions/{session_id}`
+- `POST /sessions/{session_id}/turn` using multipart form `text` or `audio`
+- `POST /sessions/{session_id}/finish`
+
+Audio uploads are limited to 24 MiB. Commands are returned in the turn response
+and included in the transcript for assessment; conversational history sent to
+the patient excludes those commands. Concurrent requests for a session are
+serialized; ending a session is idempotent.
+
+The hidden case is an educational UX feature, not access control: `GET /cases`
+and the local case files still expose the case list, and generated guidance or
+feedback can include case-specific clues.
+
+Add a JSON file in `backend\cases` following the existing case structure and
+using a unique `case_id`, then restart the backend. The session compiles a
+stable copy of the selected case and personality before the role-specific
+prompts are generated. Only put patient-known information in `patient_profile`,
+`opening_statement` and `clinical_facts`: these fields are passed to the patient
+model. Keep diagnosis, examination findings and teaching-only information in
+other fields. Clinical content and prompts require educator review;
+the prototype does not use retrieval-augmented generation.
+
+## Tests
+
+From the project directory:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+These tests mock OpenAI calls; an actual voice consultation additionally
+requires a working API key, model access, microphone and audio playback.

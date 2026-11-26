@@ -1,0 +1,133 @@
+{
+  "case_id": "pterygium",
+  "condition": "Pterygium",
+  "case_version": "0.1-synthetic-draft",
+  "patient_profile": {
+    "name": "Jordan Ellis",
+    "age": 41,
+    "pronouns": "he/him",
+    "occupation": "Outdoor construction supervisor",
+    "personality": "reserved",
+    "anxiety_level": "medium",
+    "communication_style": "Reserved and slightly embarrassed about the appearance of the eye. Gives short answers unless asked specific follow-up questions."
+  },
+  "opening_statement": "There's a little growth on my eye and it's been irritating me. I wanted to get it checked.",
+  "clinical_facts": {
+    "main_complaint": "Visible growth on the nasal side of the right eye with intermittent irritation",
+    "onset": "Gradual over several months",
+    "duration": "Several months",
+    "laterality": "Right eye",
+    "severity": "Mild irritation",
+    "associated_symptoms": [
+      "intermittent grittiness",
+      "occasional redness",
+      "concern about appearance"
+    ],
+    "negative_symptoms": [
+      "No sudden vision loss reported",
+      "No severe pain reported"
+    ],
+    "risk_context": [
+      "Works outdoors",
+      "Frequent sunlight and wind exposure"
+    ],
+    "past_ocular_history": "No previous eye surgery reported",
+    "medical_history": "No major medical conditions reported if asked",
+    "medications": "No regular medication reported if asked",
+    "allergies": "Not known if asked"
+  },
+  "disclosure_map": {
+    "duration": [
+      "how long",
+      "when did",
+      "started",
+      "begin"
+    ],
+    "laterality": [
+      "one eye",
+      "both eyes",
+      "which eye",
+      "either eye"
+    ],
+    "pain": [
+      "pain",
+      "painful",
+      "ache",
+      "sore"
+    ],
+    "vision": [
+      "vision",
+      "blurry",
+      "blurred",
+      "sight",
+      "visual"
+    ],
+    "photophobia": [
+      "light",
+      "sensitive to light",
+      "photophobia"
+    ],
+    "growth": [
+      "growth",
+      "lump",
+      "bump",
+      "appearance",
+      "change in size"
+    ],
+    "occupation": [
+      "work",
+      "occupation",
+      "job",
+      "outdoors"
+    ],
+    "sun_exposure": [
+      "sun",
+      "sunlight",
+      "UV",
+      "wind",
+      "dust"
+    ],
+    "medical_history": [
+      "medical history",
+      "health conditions",
+      "diabetes"
+    ],
+    "medications": [
+      "medication",
+      "medicine",
+      "tablets",
+      "drops"
+    ],
+    "allergies": [
+      "allergies",
+      "allergic"
+    ]
+  },
+  "expected_history": [
+    "Presenting complaint and patient's concern",
+    "Onset, duration, progression and laterality",
+    "Pain, irritation, grittiness and redness",
+    "Visual change and photophobia",
+    "Occupation and environmental exposure",
+    "Relevant ocular and general medical history",
+    "Current medication and allergies"
+  ],
+  "expected_examination": [
+    "External inspection and description of lesion",
+    "Slit-lamp assessment of conjunctiva and cornea",
+    "Assess whether cornea/visual axis appears involved according to teaching protocol",
+    "Visual acuity and other tests as guided by the approved teaching protocol"
+  ],
+  "red_flags": [
+    "Rapid change or atypical appearance of a lesion",
+    "Significant pain or marked inflammation",
+    "New or progressive visual reduction",
+    "Corneal involvement or other atypical findings requiring referral"
+  ],
+  "management_learning_points": [
+    "Explain the observed finding in patient-friendly language",
+    "Discuss environmental protection and symptom management only in line with approved guidance",
+    "Explain monitoring, follow-up and referral criteria according to local protocol"
+  ],
+  "educator_note": "Synthetic teaching draft. All clinical content, examination steps, red flags and management advice require clinician approval."
+}

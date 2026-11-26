@@ -1,0 +1,137 @@
+{
+  "case_id": "blepharitis",
+  "condition": "Blepharitis",
+  "case_version": "0.1-synthetic-draft",
+  "patient_profile": {
+    "name": "Alex Morgan",
+    "age": 29,
+    "pronouns": "they/them",
+    "occupation": "Primary school teacher",
+    "personality": "anxious",
+    "anxiety_level": "high",
+    "communication_style": "Polite but worried. Gives concise answers initially and asks whether symptoms could damage their sight."
+  },
+  "opening_statement": "I've had irritated eyes and my eyelids have been bothering me for a while. I'm a bit worried about it.",
+  "clinical_facts": {
+    "main_complaint": "Bilateral eyelid irritation and grittiness for several weeks",
+    "onset": "Gradual",
+    "duration": "Approximately three weeks",
+    "laterality": "Both eyes",
+    "severity": "Mild to moderate",
+    "associated_symptoms": [
+      "itching",
+      "burning",
+      "crusting around lashes on waking",
+      "intermittent watering"
+    ],
+    "negative_symptoms": [
+      "No reported significant reduction in vision",
+      "No severe ocular pain",
+      "No photophobia reported in this draft case"
+    ],
+    "risk_context": [
+      "Occasional eye makeup use",
+      "No contact lens use"
+    ],
+    "past_ocular_history": "No previous eye surgery reported",
+    "medical_history": "Not yet disclosed; patient says no known major medical condition if asked",
+    "medications": "No regular medication reported if asked",
+    "allergies": "Not known if asked"
+  },
+  "disclosure_map": {
+    "duration": [
+      "how long",
+      "when did",
+      "started",
+      "begin"
+    ],
+    "laterality": [
+      "one eye",
+      "both eyes",
+      "which eye",
+      "either eye"
+    ],
+    "pain": [
+      "pain",
+      "painful",
+      "ache",
+      "sore"
+    ],
+    "vision": [
+      "vision",
+      "blurry",
+      "blurred",
+      "sight",
+      "visual"
+    ],
+    "photophobia": [
+      "light",
+      "sensitive to light",
+      "photophobia"
+    ],
+    "discharge": [
+      "discharge",
+      "crust",
+      "sticky",
+      "lashes",
+      "matted"
+    ],
+    "contact_lenses": [
+      "contact lens",
+      "contacts",
+      "lenses"
+    ],
+    "medical_history": [
+      "medical history",
+      "health conditions",
+      "diabetes",
+      "eczema",
+      "rosacea"
+    ],
+    "medications": [
+      "medication",
+      "medicine",
+      "tablets",
+      "drops"
+    ],
+    "allergies": [
+      "allergies",
+      "allergic"
+    ],
+    "red_flags": [
+      "flashes",
+      "floaters",
+      "curtain",
+      "trauma",
+      "sudden loss"
+    ]
+  },
+  "expected_history": [
+    "Presenting complaint and patient's main concern",
+    "Onset, duration, progression and laterality",
+    "Pain, itching, burning, grittiness and discharge/crusting",
+    "Visual change and photophobia",
+    "Contact lens use and eye-care habits",
+    "Relevant ocular and general medical history",
+    "Current medication and allergies"
+  ],
+  "expected_examination": [
+    "Appropriate external/adnexal inspection",
+    "Appropriate slit-lamp assessment of lid margins and lashes",
+    "Conjunctival and corneal assessment",
+    "Visual acuity and other tests as guided by the approved teaching protocol"
+  ],
+  "red_flags": [
+    "Sudden or significant vision loss",
+    "Severe ocular pain",
+    "Marked photophobia",
+    "Corneal involvement or concerning unilateral red eye",
+    "Contact lens wearer with a painful red eye"
+  ],
+  "management_learning_points": [
+    "Explain findings in patient-friendly language",
+    "Discuss appropriate lid hygiene only in line with educator-approved guidance",
+    "Explain follow-up and escalation advice according to the approved local protocol"
+  ],
+  "educator_note": "Synthetic teaching draft. All clinical content, examination steps, red flags and management advice require clinician approval."
+}
