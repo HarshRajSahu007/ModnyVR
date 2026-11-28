@@ -1,10 +1,14 @@
 import unittest
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from pydantic import ValidationError
 
 from backend.app import agents
+from backend.app.agents import shared
 from backend.app.main import CASES
 from backend.app.schemas import ScoreBreakdown
 
@@ -14,7 +18,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         create = AsyncMock(return_value=SimpleNamespace(output_text="Three weeks."))
         client = SimpleNamespace(responses=SimpleNamespace(create=create))
         history = [{"role": "user", "content": f"Question {i}"} for i in range(20)]
-        with patch.object(agents, "client", client):
+        with patch.object(shared, "client", client):
             self.assertEqual(await agents.patient_reply(CASES["blepharitis"], history, "How long?"), "Three weeks.")
         messages = create.await_args.kwargs["input"]
         prompt = messages[0]["content"]
@@ -26,17 +30,74 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
     async def test_assistant_rejects_missing_structured_output(self):
         parse = AsyncMock(return_value=SimpleNamespace(output_parsed=None))
         client = SimpleNamespace(responses=SimpleNamespace(parse=parse))
-        with patch.object(agents, "client", client):
+        with patch.object(shared, "client", client):
             with self.assertRaisesRegex(RuntimeError, "structured guidance"):
                 await agents.assistant_guidance(CASES["blepharitis"], [], "How long?")
+
+    async def test_patient_prompt_uses_assigned_axes_and_behavior_guidance(self):
+        create = AsyncMock(return_value=SimpleNamespace(output_text="I am a little worried."))
+        client = SimpleNamespace(responses=SimpleNamespace(create=create))
+        case = deepcopy(CASES["blepharitis"])
+        case["patient_profile"].update(anxiety_level="medium", cooperation_level="low")
+        with patch.object(shared, "client", client):
+            await agents.patient_reply(case, [], "How do you feel?")
+        prompt = create.await_args.kwargs["input"][0]["content"]
+        self.assertIn('"anxiety_level": "medium"', prompt)
+        self.assertIn('"cooperation_level": "low"', prompt)
+        self.assertIn("Cooperation low: engage hesitantly", prompt)
+        self.assertIn("preserve the baseline and all", prompt)
+        self.assertNotIn("expected_examination", prompt)
+        self.assertNotIn("clinical_configuration_id", prompt)
+        self.assertNotIn("Standalone blepharitis record", prompt)
 
     async def test_assessment_is_instructed_not_to_reveal_diagnosis(self):
         parse = AsyncMock(return_value=SimpleNamespace(output_parsed=object()))
         client = SimpleNamespace(responses=SimpleNamespace(parse=parse))
-        with patch.object(agents, "client", client):
+        with patch.object(shared, "client", client):
             await agents.assess_session(CASES["blepharitis"], [])
         prompt = parse.await_args.kwargs["input"][0]["content"]
         self.assertIn("Do not name or reveal the diagnosis", prompt)
+        self.assertIn("Avoids unnecessary interruption", prompt)
+        self.assertIn("Do not add scores", prompt)
+        self.assertNotIn("clinical_configuration_id", prompt)
+
+    async def test_assistant_receives_only_matching_condition_background(self):
+        parse = AsyncMock(return_value=SimpleNamespace(output_parsed=object()))
+        client = SimpleNamespace(responses=SimpleNamespace(parse=parse))
+        with patch.object(shared, "client", client):
+            for case_id, expected, other in (
+                ("blepharitis", "History of flakes along the eyelid", "Patient observation of blood vessels on the eye"),
+                ("pterygium", "Patient observation of blood vessels on the eye", "History of flakes along the eyelid"),
+            ):
+                with self.subTest(case_id=case_id):
+                    await agents.assistant_guidance(CASES[case_id], [], "How long?")
+                    prompt = parse.await_args.kwargs["input"][0]["content"]
+                    self.assertIn(expected, prompt)
+                    self.assertNotIn(other, prompt)
+                    self.assertIn("Never assume a possible symptom", prompt)
+                    self.assertIn("Active listening", prompt)
+                    self.assertNotIn("clinical_configuration_id", prompt)
+
+    async def test_assistant_reports_missing_condition_background(self):
+        parse = AsyncMock(return_value=SimpleNamespace(output_parsed=object()))
+        case = deepcopy(CASES["blepharitis"])
+        case["case_id"] = "new_case"
+        with patch.object(shared, "client", SimpleNamespace(responses=SimpleNamespace(parse=parse))):
+            await agents.assistant_guidance(case, [], "How long?")
+        self.assertIn("No condition-specific background is available", parse.await_args.kwargs["input"][0]["content"])
+
+    def test_invalid_knowledge_section_fails_explicitly(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "knowledge.md"
+            path.write_text("No structured data", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Expected exactly one conditions section"):
+                shared.load_knowledge_section(path, "conditions")
+            path.write_text(
+                "<!-- archive-data: clinical_knowledge.json#conditions -->\n\n```json\ninvalid\n```",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "Invalid JSON"):
+                shared.load_knowledge_section(path, "conditions")
 
     def test_out_of_range_scores_are_rejected(self):
         scores = {

@@ -44,10 +44,12 @@ def load_cases():
 CASES = load_cases()
 
 
-def compile_case(case, personalities, anxiety_level):
+def compile_case(case, personalities, anxiety_level, cooperation_level=None):
     compiled = json.loads(json.dumps(case))
     compiled["patient_profile"]["personality"] = personalities
     compiled["patient_profile"]["anxiety_level"] = anxiety_level
+    if cooperation_level is not None:
+        compiled["patient_profile"]["cooperation_level"] = cooperation_level
     styles = {
         "calm": "Calm, cooperative and measured. Answers clearly without volunteering everything.",
         "anxious": "Worried about symptoms and possible sight loss. Needs calm reassurance but still answers questions.",
@@ -82,6 +84,7 @@ async def health():
     return {
         "status": "ok", "openai_configured": bool(OPENAI_API_KEY),
         "cases_loaded": len(CASES), "session_setup_version": 2,
+        "cooperation_level_supported": True,
     }
 
 
@@ -98,7 +101,9 @@ async def create_session(request: StartSessionRequest):
     if case_id not in CASES:
         raise HTTPException(status_code=404, detail="Unknown case_id")
     personalities = request.personality_traits if request.personality_traits is not None else [request.personality]
-    case = compile_case(CASES[case_id], list(dict.fromkeys(personalities)), request.anxiety_level)
+    case = compile_case(
+        CASES[case_id], list(dict.fromkeys(personalities)), request.anxiety_level, request.cooperation_level
+    )
     sid = str(uuid.uuid4())
     opening = case["opening_statement"]
     SESSIONS[sid] = {

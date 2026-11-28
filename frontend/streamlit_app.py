@@ -138,14 +138,6 @@ with st.sidebar:
     """, unsafe_allow_html=True)
     st.subheader("Set the scene")
     st.caption("Each consultation begins with a randomly selected, undisclosed case.")
-    traits = st.multiselect(
-        "Patient traits",
-        ["anxious", "calm", "reserved", "talkative", "confused", "conservative", "uncooperative"],
-        default=["anxious"], format_func=str.capitalize,
-        help="Choose any combination. Conservative means cautious about unfamiliar approaches.",
-    )
-    anxiety = st.select_slider("Anxiety level", ["low", "medium", "high"], value="high")
-    student = st.text_input("Student name", "Student optometrist")
     try:
         health = get("/health")
         if not isinstance(health, dict):
@@ -158,6 +150,17 @@ with st.sidebar:
         cases_available = False
         setup_supported = False
         st.error(f"Could not connect to the backend: {error}")
+    traits = st.multiselect(
+        "Patient traits",
+        ["anxious", "calm", "reserved", "talkative", "confused", "conservative", "uncooperative"],
+        default=["anxious"], format_func=str.capitalize,
+        help="Choose any combination. Conservative means cautious about unfamiliar approaches.",
+    )
+    anxiety = st.select_slider("Anxiety level", ["low", "medium", "high"], value="high")
+    cooperation = None
+    if connected and health.get("cooperation_level_supported") is True:
+        cooperation = st.select_slider("Cooperation level", ["low", "medium", "high"], value="medium")
+    student = st.text_input("Student name", "Student optometrist")
     if connected and not cases_available:
         st.error("No cases are available. Check the backend configuration.")
     if connected and not setup_supported:
@@ -165,9 +168,12 @@ with st.sidebar:
     if st.button("Start new consultation", type="primary", use_container_width=True, disabled=not (cases_available and setup_supported)):
         try:
             with st.spinner("Preparing your patient..."):
-                data = post("/sessions", json={
+                session_options = {
                     "personality_traits": traits, "anxiety_level": anxiety, "student_name": student,
-                })
+                }
+                if cooperation is not None:
+                    session_options["cooperation_level"] = cooperation
+                data = post("/sessions", json=session_options)
             if not isinstance(data, dict) or not data.get("session_id") or not isinstance(data.get("patient"), dict):
                 raise RuntimeError("The backend returned an incomplete session response.")
             opening = data.get("opening_statement")

@@ -17,6 +17,7 @@ class StartSessionRequest(BaseModel):
     personality: PersonalityTrait = "anxious"
     personality_traits: Optional[List[PersonalityTrait]] = None
     anxiety_level: Literal["low", "medium", "high"] = "high"
+    cooperation_level: Optional[Literal["low", "medium", "high"]] = None
     student_name: Optional[str] = "Student optometrist"
 
 

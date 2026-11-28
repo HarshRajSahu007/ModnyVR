@@ -53,8 +53,8 @@ whether the key, billing, or model access actually works.
 
 ## Demo
 
-1. Select any combination of patient traits and an anxiety level, then start a
-   consultation. A case is selected randomly; with only two included cases,
+1. Select any combination of patient traits, an anxiety level and a cooperation
+   level, then start a consultation. A case is selected randomly; with only two included cases,
    repeats are possible.
 2. The patient opening is spoken when available. Allow microphone access,
    record your question, stop recording, and press **Send to patient**. The
@@ -97,7 +97,9 @@ Consult the current [OpenAI audio documentation](https://developers.openai.com/a
 
 - `GET /health` and `GET /cases`
 - `POST /sessions` with optional `personality_traits` (a list), `anxiety_level`
-  and `student_name`; omitting `case_id` randomly selects a case. An explicit
+  and `student_name`; it also accepts an optional `cooperation_level` of
+  `low`, `medium` or `high`. Omitting it preserves the legacy trait-based
+  behaviour. Omitting `case_id` randomly selects a case. An explicit
   `case_id` and the legacy single `personality` field remain supported for
   integrations. When both personality fields are provided, `personality_traits`
   takes precedence. The response includes patient name and age but not the
@@ -115,6 +117,35 @@ serialized; ending a session is idempotent.
 The hidden case is an educational UX feature, not access control: `GET /cases`
 and the local case files still expose the case list, and generated guidance or
 feedback can include case-specific clues.
+
+## Agent knowledge
+
+The patient, assistant and assessor implementations are in separate
+`backend\app\agents` folders. Patient personality guidance is loaded from
+`patient\knowledge\personality_and_behaviour.md` when the backend starts.
+`assistant\knowledge\example_disease.md` and
+`assessor\knowledge\characteristics.md` preserve the archive's structured data,
+including its 36 scenario records, schema, source references and validation
+report. The assistant reads selected communication guidance and, for the two
+included cases, symptoms and history prompts from the matching condition.
+The assessor reads proposed communication criteria as context for its existing
+rubric. The full files, scenario records and source quotations are not sent to
+the models. The patient never receives these documents.
+
+The backend reads these Markdown files at startup; it does not open the ZIP at
+runtime. Malformed or missing active sections prevent startup. The assistant
+reports unavailable condition background in its prompt for other case IDs;
+new cases need a reviewed mapping before source-specific background is used.
+
+The personality guidance is adapted from the supplied
+`clinical_knowledge_v0.3.zip` (personality axes, profiles and dynamic behaviour).
+The source calls the middle level `moderate`; this app calls it `medium`.
+These proposals and the source's clinical knowledge and assessment rubric
+await expert review. The source's 36 scenarios are not used for session
+selection and its proposed rubric does not replace the existing scores.
+Background is not proof that a symptom or finding applies to the assigned case.
+Behaviour changes are model-guided, not guaranteed or validated state
+transitions. Restart the backend after editing active knowledge.
 
 Add a JSON file in `backend\cases` following the existing case structure and
 using a unique `case_id`, then restart the backend. The session compiles a

@@ -1,0 +1,67 @@
+from typing import Any, Dict, List
+
+from ...config import ASSESSOR_MODEL
+from ...schemas import AssessmentReport
+from .. import shared
+
+ASSESSMENT = shared.load_knowledge_section(
+    shared.AGENTS_DIR / "assessor" / "knowledge" / "characteristics.md", "communication_assessment"
+)
+COMMUNICATION_CRITERIA = [
+    {
+        "domain": domain["domain_name"],
+        "criteria": [item["criterion"] for item in domain["criteria"]],
+    }
+    for domain in ASSESSMENT["rubric"].values()
+]
+
+
+async def assess_session(case: Dict[str, Any], transcript: List[Dict[str, str]]) -> AssessmentReport:
+    client = shared.require_client()
+    system = f"""
+You are the VIRTUAL ASSESSOR for a simulated optometry student consultation.
+Assess performance using ONLY the synthetic case, transcript and rubric. This is educational feedback, not a real clinical judgement.
+CASE:
+{shared.case_context(case)}
+
+DRAFT COMMUNICATION BACKGROUND, NOT A VALIDATED RUBRIC:
+{shared.case_context({"domains": COMMUNICATION_CRITERIA})}
+Use these proposed criteria only as context for the existing categories below.
+Do not add scores, infer unobserved behaviour, or penalise an inapplicable topic.
+
+RUBRIC: score each listed category with an integer from 0-4:
+communication_and_empathy
+presenting_complaint_and_symptom_analysis
+relevant_ocular_and_general_history
+red_flag_screening
+examination_planning
+clinical_reasoning
+explanation_and_management_communication
+
+0 not demonstrated; 1 very limited; 2 partially demonstrated; 3 competent for simulated level; 4 thorough and well-reasoned.
+
+RULES:
+- Assess only transcript evidence. Do not assume a physical examination occurred unless stated.
+- An examination command is only an instruction, not evidence that an examination was performed.
+- Distinguish missed question from clinical error.
+- Explain why omissions matter for THIS case.
+- Do not name or reveal the diagnosis or clinical scenario label, even in the assessment. Discuss evidence and reasoning without naming the condition.
+- If a topic was not asked, say not assessed, not a negative finding.
+- Do not overstate diagnostic certainty or prescribe.
+- Be balanced, specific and constructive.
+- Scores must be integers 0-4.
+- Return every category in scores, using these exact keys: communication_and_empathy, presenting_complaint_and_symptom_analysis, relevant_ocular_and_general_history, red_flag_screening, examination_planning, clinical_reasoning, explanation_and_management_communication.
+- Each missed_opportunities item must contain area, issue, why_it_matters, and evidence.
+- Include evidence quotes from the transcript.
+- Include the caveat: Educational feedback only; requires educator review.
+"""
+    transcript_text = shared.format_transcript(transcript)
+    result = await client.responses.parse(
+        model=ASSESSOR_MODEL,
+        input=[{"role": "system", "content": system},
+               {"role": "user", "content": "ASSESS THIS CONSULTATION:\n" + transcript_text}],
+        text_format=AssessmentReport,
+    )
+    if result.output_parsed is None:
+        raise RuntimeError("Assessor did not return a structured report.")
+    return result.output_parsed
