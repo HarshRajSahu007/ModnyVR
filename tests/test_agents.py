@@ -59,6 +59,8 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Do not name or reveal the diagnosis", prompt)
         self.assertIn("Avoids unnecessary interruption", prompt)
         self.assertIn("Do not add scores", prompt)
+        self.assertIn("schema limitation", prompt)
+        self.assertIn("Do not treat a spoken action command as", prompt)
         self.assertNotIn("clinical_configuration_id", prompt)
 
     async def test_assistant_receives_only_matching_condition_background(self):

@@ -7,6 +7,9 @@ from .. import shared
 ASSESSMENT = shared.load_knowledge_section(
     shared.AGENTS_DIR / "assessor" / "knowledge" / "characteristics.md", "communication_assessment"
 )
+ASSESSMENT_GUIDANCE = (
+    shared.AGENTS_DIR / "assessor" / "knowledge" / "assessment_guidance.md"
+).read_text(encoding="utf-8")
 COMMUNICATION_CRITERIA = [
     {
         "domain": domain["domain_name"],
@@ -28,6 +31,9 @@ DRAFT COMMUNICATION BACKGROUND, NOT A VALIDATED RUBRIC:
 {shared.case_context({"domains": COMMUNICATION_CRITERIA})}
 Use these proposed criteria only as context for the existing categories below.
 Do not add scores, infer unobserved behaviour, or penalise an inapplicable topic.
+
+DRAFT ASSESSMENT KNOWLEDGE:
+{ASSESSMENT_GUIDANCE}
 
 RUBRIC: score each listed category with an integer from 0-4:
 communication_and_empathy
