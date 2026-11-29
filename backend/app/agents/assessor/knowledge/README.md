@@ -9,7 +9,10 @@ not validated; expert review is required.
 
 `assessment_guidance.md` is the project-specific, transcript-only assessment
 guide. The assessor includes it in its prompt; the assistant does not. It
-defines evidence boundaries and names the current schema's lack of a
-not-assessed score state. Its research and professional references provide
-background only, not validation of the rubric. The parent-folder assignment
-pack and architecture report are design inputs, not clinical evidence.
+defines evidence boundaries; the schema supports a null/not-assessed score.
+`references.md` provides concise, prompt-ready summaries and stable links for
+communication, educational assessment, feedback and UK optical-student
+standards. The assessor cannot browse the web or retrieve full papers at
+runtime. These sources provide background only, not validation of the rubric
+or clinical guidance. The parent-folder assignment pack and architecture
+report are design inputs, not clinical evidence.

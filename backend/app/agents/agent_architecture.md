@@ -53,7 +53,7 @@ Pre-Session Context Compiler (no runtime RAG)
 ### 2.3 Virtual Assessor (`assess_session` in `backend/app/agents.py` — Stretch / Future)
 - **Purpose:** Provide structured post-consultation educational feedback based solely on recorded transcript evidence.
 - **Behaviour:**
-  - Scores 7 rubric categories (`0–4` integers via `ScoreBreakdown`):
+  - Scores 7 rubric categories (`0–4` integers or `null` when not assessable via `ScoreBreakdown`):
     1. `communication_and_empathy`
     2. `presenting_complaint_and_symptom_analysis`
     3. `relevant_ocular_and_general_history`
@@ -62,6 +62,7 @@ Pre-Session Context Compiler (no runtime RAG)
     6. `clinical_reasoning`
     7. `explanation_and_management_communication`
   - Treats unasked topics as *not assessed* rather than negative findings, and treats examination commands (e.g., `look_up`) as instructions only—not proof an examination occurred.
+  - Excludes `null` categories from progress totals and shows category coverage; numeric scores are formative, not formal grades.
   - Includes an explicit educational caveat (`assessor_caveat`).
 - **Outputs:** Structured `AssessmentReport` JSON.
 

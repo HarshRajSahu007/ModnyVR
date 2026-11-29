@@ -34,11 +34,14 @@ proof that the examination happened or was performed correctly.
 - Keep feedback specific, balanced, respectful and actionable. Explain why an
   evidenced omission matters in this simulated case without overstating risk or
   giving unsupported real-world advice.
-- The runtime requires an integer from 0 to 4 for each category and has no
-  category-level "not assessed" value. This is a schema limitation, not
-  permission to treat silence as failure. Make uncertainty and lack of
-  opportunity explicit in the narrative and do not present the resulting total
-  as a formal grade.
+- Return `null` for a category when there is no meaningful transcript evidence
+  or opportunity to assess it. Use 0 only when there was an observable
+  opportunity and the behaviour was not demonstrated. Do not treat a single
+  unasked topic as proof of overall category failure; describe that topic as
+  not assessed in the narrative.
+- Numeric category scores remain draft formative aids, not validated grades.
+  Any displayed point total must exclude null categories and show how many
+  categories were scored. Do not present it as a formal grade.
 
 ## Evidence boundaries by runtime category
 
@@ -89,29 +92,8 @@ steps have been completed.
 
 ## Supporting references
 
-These references inform communication teaching, assessment design and
-feedback. None validates the ModnyVR rubric.
-
-1. Kurtz SM, Silverman JD. The Calgary-Cambridge Referenced Observation
-   Guides: an aid to defining the curriculum and organizing the teaching in
-   communication training programmes. *Medical Education*. 1996;30(2):83-89.
-   [doi:10.1111/j.1365-2923.1996.tb00724.x](https://doi.org/10.1111/j.1365-2923.1996.tb00724.x)
-2. Makoul G. The SEGUE Framework for teaching and assessing communication
-   skills. *Patient Education and Counseling*. 2001;45(1):23-34.
-   [doi:10.1016/S0738-3991(01)00136-7](https://doi.org/10.1016/S0738-3991(01)00136-7)
-3. Makoul G. Essential Elements of Communication in Medical Encounters: The
-   Kalamazoo Consensus Statement. *Academic Medicine*. 2001;76(4):390-393.
-   [doi:10.1097/00001888-200104000-00021](https://doi.org/10.1097/00001888-200104000-00021)
-4. Harden RM, Stevenson M, Downie WW, Wilson GM. Assessment of clinical
-   competence using objective structured examination. *British Medical
-   Journal*. 1975;1(5955):447-451.
-   [doi:10.1136/bmj.1.5955.447](https://doi.org/10.1136/bmj.1.5955.447)
-5. General Optical Council. *Standards for Optical Students*.
-   [Official standards](https://optical.org/standards-and-guidance/standards/standards-for-optical-students.html).
-   UK-specific; check the current edition and local requirements.
-6. Hattie J, Timperley H. The Power of Feedback. *Review of Educational
-   Research*. 2007;77(1):81-112.
-   [doi:10.3102/003465430298487](https://doi.org/10.3102/003465430298487)
-7. Norcini J, Burch V. Workplace-based assessment as an educational tool:
-   AMEE Guide No. 31. *Medical Teacher*. 2007;29(9-10):855-871.
-   [doi:10.1080/01421590701775453](https://doi.org/10.1080/01421590701775453)
+Prompt-ready source notes and stable links for the assessor are maintained in
+[references.md](references.md). The assessor receives these notes as static
+context; it does not browse the linked websites or retrieve full articles.
+None of the listed education sources validates the ModnyVR rubric or provides
+condition-specific clinical guidance.

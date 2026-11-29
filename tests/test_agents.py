@@ -59,8 +59,11 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Do not name or reveal the diagnosis", prompt)
         self.assertIn("Avoids unnecessary interruption", prompt)
         self.assertIn("Do not add scores", prompt)
-        self.assertIn("schema limitation", prompt)
+        self.assertIn("integer from 0-4 or null", prompt)
         self.assertIn("Do not treat a spoken action command as", prompt)
+        self.assertIn("CURATED REFERENCE NOTES, NOT LIVE WEB ACCESS", prompt)
+        self.assertIn("Downing SM. Validity", prompt)
+        self.assertIn("Do not cite these general education sources to justify clinical advice", prompt)
         self.assertNotIn("clinical_configuration_id", prompt)
 
     async def test_assistant_receives_only_matching_condition_background(self):
@@ -115,6 +118,20 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         scores["communication_and_empathy"] = 5
         with self.assertRaises(ValidationError):
             ScoreBreakdown(**scores)
+
+    def test_not_assessed_scores_are_nullable(self):
+        scores = {
+            "communication_and_empathy": None,
+            "presenting_complaint_and_symptom_analysis": 2,
+            "relevant_ocular_and_general_history": None,
+            "red_flag_screening": 1,
+            "examination_planning": None,
+            "clinical_reasoning": 3,
+            "explanation_and_management_communication": None,
+        }
+        result = ScoreBreakdown(**scores)
+        self.assertIsNone(result.communication_and_empathy)
+        self.assertEqual(result.presenting_complaint_and_symptom_analysis, 2)
 
 
 if __name__ == "__main__":
