@@ -109,6 +109,27 @@ class SessionTests(unittest.TestCase):
         response = self.client.post("/sessions", json={"personality_traits": ["confused", "invalid"]})
         self.assertEqual(response.status_code, 422)
 
+    def test_personality_axes_are_preserved_for_all_combinations(self):
+        for anxiety in ("low", "medium", "high"):
+            for cooperation in ("low", "medium", "high"):
+                with self.subTest(anxiety=anxiety, cooperation=cooperation), \
+                        patch.object(main, "synthesize_speech", new_callable=AsyncMock, return_value=b"audio"):
+                    response = self.client.post("/sessions", json={
+                        "case_id": "blepharitis", "anxiety_level": anxiety,
+                        "cooperation_level": cooperation,
+                    })
+                    self.assertEqual(response.status_code, 200)
+                    profile = main.SESSIONS[response.json()["session_id"]]["case"]["patient_profile"]
+                    self.assertEqual(profile["anxiety_level"], anxiety)
+                    self.assertEqual(profile["cooperation_level"], cooperation)
+        response = self.client.post("/sessions", json={"cooperation_level": "invalid"})
+        self.assertEqual(response.status_code, 422)
+        self.assertNotIn("cooperation_level", main.CASES["blepharitis"]["patient_profile"])
+
+    def test_legacy_requests_do_not_assign_cooperation(self):
+        profile = main.SESSIONS[self.session_id]["case"]["patient_profile"]
+        self.assertNotIn("cooperation_level", profile)
+
     def test_recording_is_transcribed_and_sent_to_patient(self):
         transcription = AsyncMock(return_value=SimpleNamespace(text="  When did it begin?  "))
         client = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=transcription)))
