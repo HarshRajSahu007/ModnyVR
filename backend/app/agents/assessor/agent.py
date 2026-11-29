@@ -56,8 +56,8 @@ RULES:
 - Include the caveat: Educational feedback only; requires educator review.
 """
     transcript_text = shared.format_transcript(transcript)
-    result = await client.responses.parse(
-        model=ASSESSOR_MODEL,
+    result = await shared.fast(
+        client.responses.parse, model=ASSESSOR_MODEL,
         input=[{"role": "system", "content": system},
                {"role": "user", "content": "ASSESS THIS CONSULTATION:\n" + transcript_text}],
         text_format=AssessmentReport,

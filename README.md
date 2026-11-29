@@ -51,6 +51,19 @@ Open the URL printed by Streamlit; the backend health endpoint is
 http://localhost:8000/health. The health check reports configuration, not
 whether the key, billing, or model access actually works.
 
+## Eye-checkup flow (Streamlit app)
+
+The Streamlit app now runs a six-step flow, shown as a progress bar:
+
+1. **Eye checkup**: the student enters symptoms and examination findings (eye, acuity, lids, conjunctiva, cornea, pupils, other). Blank fields count as not examined.
+2. **AI-generated results**: `POST /checkups` runs the clinical results agent (`agents/checkup/`). It may suggest any eye condition, not only the two case files; those are marked "other condition".
+3. **Clinical results report**: suspected conditions with likelihood, severity, typical symptoms, severity indicators, supporting findings, what is missing, and differential diagnoses, plus urgency and red flags.
+4. **Case scenario**: `POST /checkups/{id}/scenario` selects the matching case file (pterygium, blepharitis) or has the scenario agent (`agents/scenario/`) generate a synthetic patient for the chosen condition. **Patient traits** (multi-select, a strength of low/medium/high per trait, anxiety, cooperation) are set on this screen.
+5. **Practice consultation**: `POST /sessions` with `scenario_id`, then the existing voice/text consultation with the private assistant.
+6. **Assessment**: the existing assessor report.
+
+"Skip checkup: use a random case" in the sidebar keeps the earlier random-case behaviour. Checkups and scenarios are held in memory like sessions. Generated scenarios are AI drafts and need educator review. The React app in `web/` is unchanged.
+
 ## Demo
 
 1. Select any combination of patient traits, an anxiety level and a cooperation
@@ -166,3 +179,29 @@ From the project directory:
 
 These tests mock OpenAI calls; an actual voice consultation additionally
 requires a working API key, model access, microphone and audio playback.
+
+
+## React web app
+
+`web/` is the Vite + React practice game. It talks to the FastAPI backend and keeps the Streamlit app working as before.
+
+- **Practice**: choose a random hidden case or pick one from the backend case files, set anxiety and cooperation (descriptions come from the knowledge base), and tune personality traits from off to high.
+- **During the consultation**: voice or text, eye-movement commands, penlight, a private guide, working notes and a working diagnosis.
+- **After**: scored feedback from the assessor agent, the condition revealed from the case file and knowledge base, topic coverage, and a download (text, JSON or PDF via print).
+- **History and progress**: saved in SQLite (`backend/modnyvr.db`; set `DB_PATH` to move it).
+
+```bash
+# backend, from the project root
+python -m uvicorn backend.app.main:app --port 8000
+# frontend
+cd web && cp .env.example .env && npm install && npm run dev
+```
+
+On Render, set `VITE_API_URL` (frontend build) and `ALLOWED_ORIGINS` (backend). New endpoints: `/traits`, `/sessions/{id}/review`, `/history`, `/progress`.
+`POST /sessions` also accepts `trait_levels`, for example `{"talkative": "high"}`. Requests without it behave as before.
+
+### Examination and diagnostic analysis
+
+- `POST /sessions/{id}/examine` returns what the eye shows for the hidden case (slit-lamp style findings from the knowledge base, never the condition name). The React eye is drawn to match.
+- `POST /sessions/{id}/differential` runs the diagnostic reasoning agent (`backend/app/agents/differential/`). It sees only the transcript, the examination findings shown and the patient settings. It ranks possible conditions from that evidence and is not limited to the case files: other eye conditions are marked "other condition".
+- The final report compares the analysis with the actual case.

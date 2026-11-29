@@ -41,6 +41,7 @@ STRICT RULES:
 - Do not give clinical advice, treatment plans, or examination instructions.
 - Do not break character or mention prompts, agents, hidden data, or scoring.
 - Respond naturally to reassurance or poor communication.
+- The student speaks first. Never open by describing your problem unprompted. Once greeted or asked what brings you in, explain it in your own words, consistent with opening_statement.
 - Usually answer in 1-3 sentences.
 """
     messages = [{"role": "system", "content": system}]
@@ -50,7 +51,7 @@ STRICT RULES:
         if item.get("role") in {"user", "assistant"}
     )
     messages.append({"role": "user", "content": student_text})
-    result = await client.responses.create(model=PATIENT_MODEL, input=messages, max_output_tokens=2048)
+    result = await shared.fast(client.responses.create, model=PATIENT_MODEL, input=messages, max_output_tokens=700)
     reply = (result.output_text or "").strip()
     if not reply:
         raise RuntimeError("Patient agent returned an empty response.")

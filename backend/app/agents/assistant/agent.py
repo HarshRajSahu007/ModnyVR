@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Any, Dict, List
 
 from ...config import ASSISTANT_MODEL
@@ -36,19 +37,30 @@ def condition_background(case: Dict[str, Any]) -> str:
     })
 
 
+COMMUNICATION_TEXT = shared.case_context({"domains": COMMUNICATION_BACKGROUND})  # built once, not per turn
+
+
+@lru_cache(maxsize=64)
+def _static_prompt(case_json: str, case_id: str) -> str:
+    import json
+    case = json.loads(case_json)
+    return f"""
+CASE:
+{case_json}
+
+DRAFT BACKGROUND, NOT PATIENT FACTS OR APPROVED CLINICAL GUIDANCE:
+{condition_background(case)}
+COMMUNICATION BACKGROUND:
+{COMMUNICATION_TEXT}
+"""
+
+
 async def assistant_guidance(case: Dict[str, Any], transcript: List[Dict[str, str]], student_text: str) -> AssistantGuidance:
     client = shared.require_client()
     system = f"""
 You are the PRIVATE VIRTUAL ASSISTANT observing an optometry student's synthetic consultation.
 You are not the patient and never generate patient dialogue. You do not grade the student.
-CASE:
-{shared.case_context(case)}
-
-DRAFT BACKGROUND, NOT PATIENT FACTS OR APPROVED CLINICAL GUIDANCE:
-{condition_background(case)}
-COMMUNICATION BACKGROUND:
-{shared.case_context({"domains": COMMUNICATION_BACKGROUND})}
-
+{_static_prompt(shared.case_context(case), str(case.get("case_id")))}
 Review the latest student question and prior transcript.
 - Use the background only to inform relevant questions and communication.
 - Never assume a possible symptom, observation or source scenario applies to this patient.
@@ -66,8 +78,8 @@ Review the latest student question and prior transcript.
 """
     transcript_text = shared.format_transcript(transcript)
     prompt = f"TRANSCRIPT:\n{transcript_text}\n\nLATEST STUDENT QUESTION:\n{student_text}"
-    result = await client.responses.parse(
-        model=ASSISTANT_MODEL,
+    result = await shared.fast(
+        client.responses.parse, model=ASSISTANT_MODEL,
         input=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         text_format=AssistantGuidance,
     )

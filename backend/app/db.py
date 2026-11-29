@@ -1,0 +1,48 @@
+"""Small SQLite store (stdlib only): consultations, reports and a progress summary across restarts."""
+import json, os, sqlite3
+
+PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(__file__)), "modnyvr.db"))
+
+
+def _conn():
+    c = sqlite3.connect(PATH)
+    c.row_factory = sqlite3.Row
+    c.execute("""CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, created_at TEXT, student TEXT, patient TEXT,
+                 case_id TEXT, setup TEXT, status TEXT, transcript TEXT, report TEXT)""")
+    return c
+
+
+def save_session(s):
+    p = s["case"]["patient_profile"]
+    setup = {k: p.get(k) for k in ("anxiety_level", "cooperation_level", "trait_levels", "personality")}
+    with _conn() as c:
+        c.execute("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?,?,?,?,?)",
+                  (s["session_id"], s["created_at"], s.get("student_name"), f'{p["name"]}, {p["age"]}', s["case"]["case_id"],
+                   json.dumps(setup), s["status"], json.dumps(s["transcript"]), json.dumps(s["report"]) if s.get("report") else None))
+
+
+def history(limit=40):
+    with _conn() as c:
+        rows = c.execute("SELECT id,created_at,student,patient,case_id,setup,status,report IS NOT NULL AS has_report "
+                         "FROM sessions ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    return [{**dict(r), "setup": json.loads(r["setup"] or "{}"), "has_report": bool(r["has_report"])} for r in rows]
+
+
+def get_report(sid):
+    with _conn() as c:
+        r = c.execute("SELECT patient,created_at,report FROM sessions WHERE id=?", (sid,)).fetchone()
+    return r and r["report"] and {**json.loads(r["report"]), "patient_label": r["patient"], "created_at": r["created_at"]}
+
+
+def progress():
+    """Average score per category over all saved reports, oldest to newest."""
+    with _conn() as c:
+        rows = c.execute("SELECT created_at,report FROM sessions WHERE report IS NOT NULL ORDER BY created_at").fetchall()
+    reports = [(r["created_at"], json.loads(r["report"])) for r in rows]
+    totals = {}
+    for _, rep in reports:
+        for k, v in rep["scores"].items():
+            totals.setdefault(k, []).append(v)
+    return {"sessions": len(reports),
+            "averages": {k: round(sum(v) / len(v), 2) for k, v in totals.items()},
+            "trend": [{"at": t, "total": sum(rep["scores"].values()), "max": 4 * len(rep["scores"])} for t, rep in reports]}
