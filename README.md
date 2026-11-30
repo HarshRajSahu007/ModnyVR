@@ -180,7 +180,6 @@ From the project directory:
 These tests mock OpenAI calls; an actual voice consultation additionally
 requires a working API key, model access, microphone and audio playback.
 
-
 ## React web app
 
 `web/` is the Vite + React practice game. It talks to the FastAPI backend and keeps the Streamlit app working as before.
