@@ -511,7 +511,10 @@ if st.session_state.report:
         st.subheader("Performance rubric")
         columns = st.columns(min(4, len(scores)))
         for index, (name, value) in enumerate(scores.items()):
-            columns[index % len(columns)].metric(name.replace("_", " ").title(), f"{value}/4")
+            score_label = f"{value}/4" if value is not None else "Not assessed"
+            columns[index % len(columns)].metric(name.replace("_", " ").title(), score_label)
+        scored_count = sum(value is not None for value in scores.values())
+        st.caption(f"{scored_count}/{len(scores)} categories assessed. Scores are formative feedback, not a formal grade.")
     first, second = st.columns(2)
     with first:
         st.subheader("Strengths")

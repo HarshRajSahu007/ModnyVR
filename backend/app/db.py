@@ -42,7 +42,18 @@ def progress():
     totals = {}
     for _, rep in reports:
         for k, v in rep["scores"].items():
+            if v is None:
+                continue
             totals.setdefault(k, []).append(v)
+    trend = []
+    for created_at, rep in reports:
+        scored = [score for score in rep["scores"].values() if score is not None]
+        trend.append({
+            "at": created_at,
+            "total": sum(scored),
+            "max": 4 * len(scored),
+            "assessed": len(scored),
+        })
     return {"sessions": len(reports),
             "averages": {k: round(sum(v) / len(v), 2) for k, v in totals.items()},
-            "trend": [{"at": t, "total": sum(rep["scores"].values()), "max": 4 * len(rep["scores"])} for t, rep in reports]}
+            "trend": trend}

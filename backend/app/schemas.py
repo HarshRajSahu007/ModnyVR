@@ -34,18 +34,18 @@ class AssistantGuidance(StructuredOutputModel):
 
 
 class ScoreBreakdown(StructuredOutputModel):
-    communication_and_empathy: StrictInt
-    presenting_complaint_and_symptom_analysis: StrictInt
-    relevant_ocular_and_general_history: StrictInt
-    red_flag_screening: StrictInt
-    examination_planning: StrictInt
-    clinical_reasoning: StrictInt
-    explanation_and_management_communication: StrictInt
+    communication_and_empathy: Optional[StrictInt]
+    presenting_complaint_and_symptom_analysis: Optional[StrictInt]
+    relevant_ocular_and_general_history: Optional[StrictInt]
+    red_flag_screening: Optional[StrictInt]
+    examination_planning: Optional[StrictInt]
+    clinical_reasoning: Optional[StrictInt]
+    explanation_and_management_communication: Optional[StrictInt]
 
     @field_validator("*")
     @classmethod
-    def score_must_be_between_zero_and_four(cls, score: int) -> int:
-        if not 0 <= score <= 4:
+    def score_must_be_between_zero_and_four(cls, score: Optional[int]) -> Optional[int]:
+        if score is not None and not 0 <= score <= 4:
             raise ValueError("Scores must be integers from 0 to 4.")
         return score
 

@@ -323,9 +323,15 @@ const List = ({ items }) => items?.length ? <ul>{items.map((x, i) => <li key={i}
 
 function Report({ r }) {
   if (!r) return <section className="panel narrow"><h2>No report yet</h2><p className="muted">Finish a consultation and your feedback will land here.</p><a className="btn" href="#game">Start one</a></section>;
-  const total = Object.values(r.scores).reduce((a, b) => a + b, 0), max = Object.keys(r.scores).length * 4, rv = r.review, kb = rv?.knowledge;
+  const scoreEntries = Object.entries(r.scores ?? {});
+  const scoredEntries = scoreEntries.filter(([, value]) => typeof value === "number");
+  const total = scoredEntries.reduce((sum, [, value]) => sum + value, 0);
+  const max = scoredEntries.length * 4, rv = r.review, kb = rv?.knowledge;
+  const scoreSummary = scoredEntries.length
+    ? `${total}/${max} (${scoredEntries.length}/${scoreEntries.length} categories assessed)`
+    : "No categories could be scored from the available evidence";
   const txt = [`ModnyVR consultation report${r.when ? " · " + r.when : ""}`, r.patient ? `Patient: ${r.patient.patient_name}, ${r.patient.patient_age}` : "",
-    rv ? `Condition: ${rv.condition}` : "", `Score: ${total}/${max}`, "", r.overall_summary, "", "Scores (0-4):", ...Object.entries(r.scores).map(([k, v]) => `- ${pretty(k)}: ${v}`),
+    rv ? `Condition: ${rv.condition}` : "", `Score: ${scoreSummary}`, "", r.overall_summary, "", "Scores (0-4):", ...scoreEntries.map(([k, v]) => `- ${pretty(k)}: ${v ?? "Not assessed"}`),
     "", "Strengths:", ...r.strengths.map(x => "- " + x), "", "Missed opportunities:", ...r.missed_opportunities.map(m => `- ${m.area}: ${m.issue} ${m.why_it_matters}`),
     "", "Communication: " + r.communication_feedback, "Examination: " + r.examination_feedback, "Red flags: " + r.red_flag_review, "Reasoning: " + r.clinical_reasoning,
     "", "Learning plan:", ...r.suggested_learning_plan.map(x => "- " + x),
@@ -335,8 +341,8 @@ function Report({ r }) {
   return (
     <section className="panel report">
       <p className="kicker">Your feedback{r.when ? " · " + r.when : ""}</p><h2>How it went</h2>
-      <div className="totalrow"><span className="bignum">{total}<small>/{max}</small></span><p>{r.overall_summary}</p></div>
-      <div className="scores">{Object.entries(r.scores).map(([k, v]) => <div key={k}><span>{pretty(k)}</span><i><u style={{ width: v * 25 + "%" }} /></i><b>{v}/4</b></div>)}</div>
+      <div className="totalrow"><span className="bignum">{scoredEntries.length ? <>{total}<small>/{max}</small></> : "N/A"}</span><p>{r.overall_summary}<br /><small>{scoreSummary}. Scores are formative feedback, not a formal grade.</small></p></div>
+      <div className="scores">{scoreEntries.map(([k, v]) => <div key={k}><span>{pretty(k)}</span><i><u style={{ width: typeof v === "number" ? v * 25 + "%" : "0%" }} /></i><b>{typeof v === "number" ? `${v}/4` : "N/A"}</b></div>)}</div>
       {r.differential && <div className="predict"><p className="kicker">Predicted conditions</p><h3>What the evidence points to</h3><DiffView d={r.differential} actual={rv?.condition} /></div>}
       <h4>What you did well</h4><List items={r.strengths} />
       <h4>Missed along the way</h4>{r.missed_opportunities.map((m, i) => <div key={i} className="cond"><b>{m.area}</b><p>{m.issue} {m.why_it_matters}</p>{m.evidence && <p className="quote">{m.evidence}</p>}</div>)}
@@ -370,7 +376,7 @@ function History({ setReport }) {
     <div className="two">
       <section className="panel"><p className="kicker">Your progress</p><h2>{p?.sessions ? `${p.sessions} consultation${p.sessions > 1 ? "s" : ""} scored` : "Nothing scored yet"}</h2>
         {p?.sessions > 0 && <><div className="scores">{Object.entries(p.averages).map(([k, v]) => <div key={k}><span>{pretty(k)}</span><i><u style={{ width: v * 25 + "%" }} /></i><b>{v}</b></div>)}</div>
-          <h4>Total score per session</h4><div className="trend">{p.trend.map((t, i) => <i key={i} title={`${t.total}/${t.max}`} style={{ height: Math.max(6, t.total / t.max * 100) + "%" }} />)}</div></>}
+          <h4>Total score per session</h4><div className="trend">{p.trend.map((t, i) => <i key={i} title={t.max ? `${t.total}/${t.max}` : "No categories assessed"} style={{ height: (t.max ? Math.max(6, t.total / t.max * 100) : 0) + "%" }} />)}</div></>}
         {!p?.sessions && <p className="muted">Finish a consultation and your averages will build up here.</p>}</section>
       <section className="panel"><p className="kicker">Saved on the server</p><h2>Past consultations</h2>{err && <p className="err">{err}</p>}
         {h && !h.length && <p className="muted">Nothing here yet.</p>}

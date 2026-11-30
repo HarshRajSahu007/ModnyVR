@@ -3248,3 +3248,63 @@ AI-powered virtual patient simulation in optometry.
   "validation_status": "pending_expert_review"
 }
 ```
+
+## External references for the draft assessment
+
+These sources provide background for communication-skills teaching and
+structured assessment. They are not validation studies of this project's
+rubric. The mapping below is provisional and requires review by optometry
+educators.
+
+### References
+
+**R01.** Kurtz SM, Silverman JD. The Calgary-Cambridge Referenced Observation
+Guides: an aid to defining the curriculum and organizing the teaching in
+communication training programmes. *Medical Education*. 1996;30(2):83-89.
+[https://doi.org/10.1111/j.1365-2923.1996.tb00724.x](https://doi.org/10.1111/j.1365-2923.1996.tb00724.x)
+
+**R02.** Makoul G. The SEGUE Framework for teaching and assessing communication
+skills. *Patient Education and Counseling*. 2001;45(1):23-34.
+[https://doi.org/10.1016/S0738-3991(01)00136-7](https://doi.org/10.1016/S0738-3991(01)00136-7)
+
+**R03.** Makoul G. Essential Elements of Communication in Medical Encounters:
+The Kalamazoo Consensus Statement. *Academic Medicine*. 2001;76(4):390-393.
+[https://doi.org/10.1097/00001888-200104000-00021](https://doi.org/10.1097/00001888-200104000-00021)
+
+**R04.** Harden RM, Stevenson M, Downie WW, Wilson GM. Assessment of clinical
+competence using objective structured examination. *British Medical Journal*.
+1975;1(5955):447-451.
+[https://doi.org/10.1136/bmj.1.5955.447](https://doi.org/10.1136/bmj.1.5955.447)
+
+**R05.** General Optical Council. *Standards for Optical Students*. Official
+professional standards for UK optical students. Check the current edition and
+local requirements before applying.
+[https://optical.org/standards-and-guidance/standards/standards-for-optical-students.html](https://optical.org/standards-and-guidance/standards/standards-for-optical-students.html)
+
+**R06.** Hattie J, Timperley H. The Power of Feedback. *Review of Educational
+Research*. 2007;77(1):81-112.
+[https://doi.org/10.3102/003465430298487](https://doi.org/10.3102/003465430298487)
+
+**R07.** Norcini J, Burch V. Workplace-based assessment as an educational tool:
+AMEE Guide No. 31. *Medical Teacher*. 2007;29(9-10):855-871.
+[https://doi.org/10.1080/01421590701775453](https://doi.org/10.1080/01421590701775453)
+
+### Provisional mapping and limits
+
+- R01-R03 provide conceptual background for observable communication behaviours
+  such as opening a consultation, gathering information, listening, responding
+  to concerns, explaining and closing. They are relevant to the proposed
+  communication criteria AC001-AC020, but do not validate those criteria.
+- R04 describes a structured clinical examination approach. It is background
+  for using defined tasks and observable evidence; it does not establish that
+  this simulation, its 0-4 score anchors, weighting or assessor outputs are
+  reliable or valid.
+- R05 is an optometry-specific professional reference for UK students. It is
+  jurisdiction-specific and is not a substitute for local curriculum or
+  assessment policy.
+- R06-R07 provide general background on feedback and assessment as educational
+  tools. They do not validate this transcript-only implementation or its scores.
+- These references do not establish clinical accuracy for ocular history,
+  red-flag screening, examination planning, clinical reasoning or management.
+  Those areas need their own current optometry/clinical references and expert
+  review. The draft must not be used for formal grading or patient care.
