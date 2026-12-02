@@ -3,12 +3,13 @@ import base64
 import json
 import logging
 import os
+import random
 import re
 import secrets
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, get_args
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,8 +19,9 @@ from . import db, review
 from .agents import (analyse_checkup, assess_session, assistant_guidance, differential_analysis, generate_scenario,
                      matching_case_id, patient_reply, to_case)
 from .agents.differential.agent import patient_settings
+from .agents.scenario.patient_generator import SIMULATION_DATA, generate_patient_case
 from .config import CASES_DIR, OPENAI_API_KEY, TRANSCRIBE_MODEL, TTS_MODEL, TTS_VOICE
-from .schemas import CheckupInput, ScenarioRequest, StartSessionRequest
+from .schemas import BehaviourAxis, CheckupInput, ScenarioRequest, StartSessionRequest
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="ModnyVR Voice Patient Simulator", version="0.2.0")
@@ -51,10 +53,16 @@ def load_cases():
 CASES = load_cases()
 
 
-def compile_case(case, personalities, anxiety_level, cooperation_level=None, trait_levels=None):
+def compile_case(case, personalities, anxiety_level, cooperation_level=None, trait_levels=None, behaviour_axes=None):
     compiled = json.loads(json.dumps(case))
     compiled["patient_profile"]["personality"] = personalities
     compiled["patient_profile"]["anxiety_level"] = anxiety_level
+    rng = random.SystemRandom()
+    overrides = behaviour_axes or {}
+    compiled["patient_profile"]["behaviour_axes"] = {
+        axis: overrides[axis] if axis in overrides else rng.choice(("low", "medium", "high"))
+        for axis in get_args(BehaviourAxis)
+    }
     if cooperation_level is not None:
         compiled["patient_profile"]["cooperation_level"] = cooperation_level
     styles = {
@@ -118,14 +126,18 @@ async def create_session(request: StartSessionRequest, defer_audio: bool = False
             raise HTTPException(status_code=404, detail="Unknown scenario_id")
         base_case = scenario["case"]
     else:
-        case_id = request.case_id if request.case_id is not None else secrets.choice(list(CASES))
+        available = [case_id for case_id in SIMULATION_DATA if case_id in CASES]
+        if request.case_id is None and not available:
+            raise HTTPException(status_code=503, detail="No knowledge-based cases are available.")
+        case_id = request.case_id if request.case_id is not None else secrets.choice(available)
         if case_id not in CASES:
             raise HTTPException(status_code=404, detail="Unknown case_id")
-        base_case = CASES[case_id]
+        base_case = (generate_patient_case(CASES[case_id])
+                     if case_id in SIMULATION_DATA else CASES[case_id])
     personalities = request.personality_traits if request.personality_traits is not None else [request.personality]
     case = compile_case(
         base_case, list(dict.fromkeys(personalities)), request.anxiety_level, request.cooperation_level,
-        request.trait_levels,
+        request.trait_levels, request.behaviour_axes,
     )
     sid = str(uuid.uuid4())
     opening = case["opening_statement"]
@@ -447,7 +459,9 @@ async def create_scenario(checkup_id: str, request: ScenarioRequest):
         raise HTTPException(status_code=400, detail="Choose one of the suspected conditions from the results report.")
     case_id = matching_case_id(condition, CASES)
     if case_id:
-        case, source = json.loads(json.dumps(CASES[case_id])), "selected"
+        case = (generate_patient_case(CASES[case_id]) if case_id in SIMULATION_DATA
+                else json.loads(json.dumps(CASES[case_id])))
+        source = "selected"
     else:
         if api_client is None:
             raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured.")

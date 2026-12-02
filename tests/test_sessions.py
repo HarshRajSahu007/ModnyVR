@@ -1,4 +1,6 @@
 import asyncio
+import json
+import random
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -6,6 +8,8 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from backend.app import main
+from backend.app.schemas import BehaviourAxis
+from typing import get_args
 
 
 class SessionTests(unittest.TestCase):
@@ -39,7 +43,8 @@ class SessionTests(unittest.TestCase):
             response = self.client.post(self.url + "/turn", data={"text": "Could you look up my symptoms?"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["turn"]["kind"], "conversation")
-        self.assertEqual(patient.await_args.args[1][0]["content"], main.CASES["blepharitis"]["opening_statement"])
+        self.assertEqual(patient.await_args.args[1][0]["content"],
+                         main.SESSIONS[self.session_id]["case"]["opening_statement"])
         self.assertEqual(response.json()["audio_base64"], "YXVkaW8=")
         self.assertGreaterEqual(response.json()["latency_ms"], 0)
 
@@ -92,6 +97,65 @@ class SessionTests(unittest.TestCase):
         self.assertNotIn("condition", payload["patient"])
         self.assertNotIn("case_id", payload["patient"])
         self.assertNotIn("condition", self.client.get("/sessions/" + payload["session_id"]).json()["patient"])
+
+    def test_session_keeps_generated_case_and_examination_stable(self):
+        case = main.SESSIONS[self.session_id]["case"]
+        before = json.loads(json.dumps(case))
+        first = self.client.post(self.url + "/examine")
+        second = self.client.post(self.url + "/examine")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(first.json()["findings"], before["clinical_state"]["exam_findings"])
+        self.assertEqual(main.SESSIONS[self.session_id]["case"], before)
+
+    def test_symptom_severities_remain_stable_across_patient_turns(self):
+        generated = main.generate_patient_case(main.CASES["pterygium"], random.Random(7))
+        details = generated["clinical_facts"]["symptom_details"]
+        self.assertGreater(len({item["severity"] for item in details}), 1)
+        patient = AsyncMock(return_value="I can tell you more about that.")
+        with patch.object(main, "generate_patient_case", return_value=generated), \
+                patch.object(main, "api_client", object()), \
+                patch.object(main, "patient_reply", patient), \
+                patch.object(main, "synthesize_speech", new_callable=AsyncMock, return_value=b"audio"):
+            started = self.client.post("/sessions?defer_audio=true", json={"case_id": "pterygium"})
+            sid = started.json()["session_id"]
+            for question in ("How do your eyes feel?", "How strong is that?"):
+                response = self.client.post(f"/sessions/{sid}/turn", data={"text": question, "fast": "true"})
+                self.assertEqual(response.status_code, 200)
+        self.assertEqual(patient.await_count, 2)
+        for call in patient.await_args_list:
+            self.assertEqual(call.args[0]["clinical_facts"]["symptom_details"], details)
+        self.assertEqual(main.SESSIONS[sid]["case"]["clinical_facts"]["symptom_details"], details)
+
+    def test_behaviour_axes_are_assigned_once_and_allow_api_overrides(self):
+        response = self.client.post("/sessions?defer_audio=true", json={
+            "case_id": "pterygium",
+            "personality_traits": ["reserved"],
+            "trait_levels": {"reserved": "high"},
+            "behaviour_axes": {"verbosity": "low", "decision_involvement": "high"},
+        })
+        self.assertEqual(response.status_code, 200)
+        sid = response.json()["session_id"]
+        profile = main.SESSIONS[sid]["case"]["patient_profile"]
+        axes = profile["behaviour_axes"]
+        self.assertEqual(set(axes), set(get_args(BehaviourAxis)))
+        self.assertEqual(axes["verbosity"], "low")
+        self.assertEqual(axes["decision_involvement"], "high")
+        self.assertTrue(all(level in ("low", "medium", "high") for level in axes.values()))
+        self.client.post(f"/sessions/{sid}/examine")
+        self.assertEqual(main.SESSIONS[sid]["case"]["patient_profile"]["behaviour_axes"], axes)
+        self.assertEqual(profile["trait_levels"], {"reserved": "high"})
+
+    def test_behaviour_axes_are_sampled_and_invalid_overrides_rejected(self):
+        profiles = []
+        for seed in range(5):
+            with patch.object(main.random, "SystemRandom", return_value=random.Random(seed)):
+                profiles.append(main.compile_case(main.CASES["blepharitis"], ["calm"], "low")
+                                ["patient_profile"]["behaviour_axes"])
+        self.assertGreater(len({tuple(profile.values()) for profile in profiles}), 1)
+        for axes in ({"verbosity": "extreme"}, {"unknown_axis": "high"}):
+            response = self.client.post("/sessions?defer_audio=true", json={"behaviour_axes": axes})
+            self.assertEqual(response.status_code, 422)
 
     def test_explicit_case_and_legacy_personality_are_supported(self):
         with patch.object(main.secrets, "choice") as choice, \

@@ -50,6 +50,57 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("clinical_configuration_id", prompt)
         self.assertNotIn("Standalone blepharitis record", prompt)
 
+    async def test_patient_prompt_uses_extended_behaviour_profile(self):
+        create = AsyncMock(return_value=SimpleNamespace(output_text="Could you explain that test?"))
+        client = SimpleNamespace(responses=SimpleNamespace(create=create))
+        case = deepcopy(CASES["blepharitis"])
+        case["patient_profile"]["behaviour_axes"] = {
+            "information_preference": "high", "verbosity": "low", "initial_trust": "medium"
+        }
+        with patch.object(shared, "client", client):
+            await agents.patient_reply(case, [], "May I examine your eyes?")
+        prompt = create.await_args.kwargs["input"][0]["content"]
+        self.assertIn('"information_preference": "high"', prompt)
+        self.assertIn("**Information preference:**", prompt)
+        self.assertIn("take precedence", prompt)
+        self.assertNotIn("expected_examination", prompt)
+
+    async def test_patient_prompt_includes_patient_experience_and_symptom_severities(self):
+        create = AsyncMock(return_value=SimpleNamespace(output_text="The itching is quite strong."))
+        client = SimpleNamespace(responses=SimpleNamespace(create=create))
+        case = deepcopy(CASES["blepharitis"])
+        case["clinical_facts"]["symptom_details"] = [
+            {"symptom": "itchy eyelids", "severity": "high"},
+            {"symptom": "watery eyes", "severity": "low"},
+        ]
+        case["clinical_state"] = {"exam_findings": ["SECRET SLIT LAMP FINDING"]}
+        with patch.object(shared, "client", client):
+            await agents.patient_reply(case, [], "How do your eyes feel?")
+        prompt = create.await_args.kwargs["input"][0]["content"]
+        self.assertIn("PATIENT EXPERIENCE GUIDANCE:", prompt)
+        self.assertIn("Some people hesitate to raise a concern", prompt)
+        self.assertIn('"severity": "high"', prompt)
+        self.assertIn('"severity": "low"', prompt)
+        self.assertNotIn("SECRET SLIT LAMP FINDING", prompt)
+        self.assertNotIn("How the private assistant should use this guide", prompt)
+
+    async def test_generated_patient_prompt_contains_assigned_descriptions_not_diagnosis_or_findings(self):
+        from random import Random
+        from backend.app.agents.scenario.patient_generator import generate_patient_case
+
+        create = AsyncMock(return_value=SimpleNamespace(output_text="It bothers me sometimes."))
+        with patch.object(shared, "client", SimpleNamespace(responses=SimpleNamespace(create=create))):
+            for condition in ("blepharitis", "pterygium"):
+                case = generate_patient_case(CASES[condition], Random(7))
+                await agents.patient_reply(case, [], "How do you feel?")
+                prompt = create.await_args.kwargs["input"][0]["content"]
+                for symptom in case["clinical_facts"]["symptom_details"]:
+                    self.assertIn(symptom["description"], prompt)
+                self.assertNotIn(condition, prompt.lower())
+                self.assertNotIn('"clinical_state"', prompt)
+                self.assertNotIn('"disease_severity"', prompt)
+                self.assertIn("Respond naturally to reassurance or poor communication", prompt)
+
     async def test_assessment_is_instructed_not_to_reveal_diagnosis(self):
         parse = AsyncMock(return_value=SimpleNamespace(output_parsed=object()))
         client = SimpleNamespace(responses=SimpleNamespace(parse=parse))
@@ -81,6 +132,9 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn(other, prompt)
                     self.assertIn("Never assume a possible symptom", prompt)
                     self.assertIn("Active listening", prompt)
+                    self.assertIn("PATIENT EXPERIENCE AND EXAMINATION COMMUNICATION", prompt)
+                    self.assertIn("seek consent", prompt)
+                    self.assertIn("<!-- simulation-data -->", prompt)
                     self.assertNotIn("clinical_configuration_id", prompt)
 
     async def test_assistant_reports_missing_condition_background(self):

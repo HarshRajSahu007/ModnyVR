@@ -12,6 +12,13 @@ COMMUNICATION = shared.load_knowledge_section(
     shared.AGENTS_DIR / "assessor" / "knowledge" / "characteristics.md", "communication_knowledge"
 )
 CONDITION_KEYS = {"blepharitis": "anterior_blepharitis", "pterygium": "pterygium"}
+PATHOLOGY = {
+    condition: (shared.AGENTS_DIR / "scenario" / "knowledge" / f"{condition}.md").read_text(encoding="utf-8")
+    for condition in CONDITION_KEYS
+}
+EXPERIENCE_AND_EXAMINATION = (
+    shared.AGENTS_DIR / "assistant" / "knowledge" / "experience_and_examination.md"
+).read_text(encoding="utf-8")
 COMMUNICATION_BACKGROUND = [
     {
         "domain": domain["domain_name"],
@@ -28,7 +35,7 @@ def condition_background(case: Dict[str, Any]) -> str:
     if key is None:
         return "No condition-specific background is available for this case."
     condition = CONDITIONS[key]
-    return shared.case_context({
+    return PATHOLOGY[case["case_id"]] + "\n" + shared.case_context({
         "condition_name": condition["condition_name"],
         "reported_symptoms": condition["symptoms"]["reported_symptoms"],
         "patient_observed_features": condition["symptoms"]["patient_observed_features"],
@@ -52,6 +59,8 @@ DRAFT BACKGROUND, NOT PATIENT FACTS OR APPROVED CLINICAL GUIDANCE:
 {condition_background(case)}
 COMMUNICATION BACKGROUND:
 {COMMUNICATION_TEXT}
+PATIENT EXPERIENCE AND EXAMINATION COMMUNICATION:
+{EXPERIENCE_AND_EXAMINATION}
 """
 
 

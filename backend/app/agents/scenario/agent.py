@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from ...config import ASSESSOR_MODEL
+from ...config import SCENARIO_MODEL
 from ...schemas import CheckupInput, GeneratedScenario
 from .. import shared
 from ..checkup.agent import checkup_text
@@ -56,7 +56,7 @@ RULES:
 - expected_history, expected_examination, red_flags and management_learning_points are teaching-only; keep each to 3-7 short items and defer to approved protocols.
 """
     result = await shared.fast(
-        client.responses.parse, model=ASSESSOR_MODEL,
+        client.responses.parse, model=SCENARIO_MODEL,
         input=[{"role": "system", "content": system}, {"role": "user", "content": f"Write the scenario for: {condition}"}],
         text_format=GeneratedScenario,
     )

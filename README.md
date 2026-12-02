@@ -15,8 +15,9 @@ Each new consultation selects a case at random without showing its diagnosis.
 - Use synthetic information only. Transcript and case data are sent to OpenAI;
   check your organization's privacy and data policies before use. Do not enter
   real patient information.
-- This is a local, single-process prototype: sessions live only in memory and
-  disappear on restart. There is no authentication or access control. Do not
+- This is a local, single-process prototype: active sessions live only in memory
+  and cannot be resumed after restart. SQLite stores history, reports and a
+  full synthetic case snapshot. There is no authentication or access control. Do not
   expose either service to an untrusted network, and do not run multiple
   backend workers expecting shared sessions.
 - Microphone input is a manually recorded turn, not continuous listening.
@@ -58,11 +59,16 @@ The Streamlit app now runs a six-step flow, shown as a progress bar:
 1. **Eye checkup**: the student enters symptoms and examination findings (eye, acuity, lids, conjunctiva, cornea, pupils, other). Blank fields count as not examined.
 2. **AI-generated results**: `POST /checkups` runs the clinical results agent (`agents/checkup/`). It may suggest any eye condition, not only the two case files; those are marked "other condition".
 3. **Clinical results report**: suspected conditions with likelihood, severity, typical symptoms, severity indicators, supporting findings, what is missing, and differential diagnoses, plus urgency and red flags.
-4. **Case scenario**: `POST /checkups/{id}/scenario` selects the matching case file (pterygium, blepharitis) or has the scenario agent (`agents/scenario/`) generate a synthetic patient for the chosen condition. **Patient traits** (multi-select, a strength of low/medium/high per trait, anxiety, cooperation) are set on this screen.
+4. **Case scenario**: `POST /checkups/{id}/scenario` generates a patient from the matching pathology (pterygium, blepharitis), or has the scenario agent (`agents/scenario/`) generate a synthetic patient for another chosen condition. **Patient traits** (multi-select, a strength of low/medium/high per trait, anxiety, cooperation) are set on this screen.
 5. **Practice consultation**: `POST /sessions` with `scenario_id`, then the existing voice/text consultation with the private assistant.
 6. **Assessment**: the existing assessor report.
 
-"Skip checkup: use a random case" in the sidebar keeps the earlier random-case behaviour. Checkups and scenarios are held in memory like sessions. Generated scenarios are AI drafts and need educator review. The React app in `web/` is unchanged.
+"Skip checkup: use a random case" generates a new synthetic patient for a randomly
+selected condition. Checkups and scenarios are held in memory like active
+sessions. The checkup flow generates a new patient for a matching pathology,
+but does not reconcile that patient with the entered findings. For other
+conditions the scenario agent uses the checkup to generate a draft. Generated
+scenarios need educator review. The React app in `web/` is unchanged.
 
 ## Demo
 
@@ -112,7 +118,27 @@ Consult the current [OpenAI audio documentation](https://developers.openai.com/a
 - `POST /sessions` with optional `personality_traits` (a list), `anxiety_level`
   and `student_name`; it also accepts an optional `cooperation_level` of
   `low`, `medium` or `high`. Omitting it preserves the legacy trait-based
-  behaviour. Omitting `case_id` randomly selects a case. An explicit
+  behaviour. Each session also samples eight independent behavioural
+  dimensions: verbosity, openness, information preference, decision
+  involvement, initial trust, time pressure, emotional expression and
+  reassurance preference. The optional `behaviour_axes` object can override
+  any of these using their snake_case names and `low`, `medium` or `high`.
+  Existing explicitly selected traits take precedence over conflicting
+  generated dimensions. These are unvalidated simulation choices, not
+  population statistics or psychological diagnoses. They stay fixed in the
+  case, while the patient's responses can adapt to the consultation. The
+  existing frontend has not been changed to expose these extra controls.
+  Omitting `case_id` randomly selects an available knowledge-based condition.
+  Sessions for the two included conditions generate a synthetic identity,
+  subtype, side, disease severity, symptom burden and patient-reportable
+  symptoms from the pathology files. Each symptom has its own severity and
+  description; `clinical_facts.severity` describes the main complaint only.
+  Disease severity and symptom burden are loosely linked, not equivalent.
+  Symptoms not selected are recorded as not noticed by the patient, not
+  proof that an examination finding is absent. All sampling weights and
+  levels are drafts requiring clinical review, not population statistics.
+  Findings and case facts are fixed for the session; a case snapshot is saved
+  to SQLite but does not enable session resumption. An explicit
   `case_id` and the legacy single `personality` field remain supported for
   integrations. When both personality fields are provided, `personality_traits`
   takes precedence. The response includes patient name and age but not the
@@ -136,14 +162,30 @@ feedback can include case-specific clues.
 The patient, assistant and assessor implementations are in separate
 `backend\app\agents` folders. Patient personality guidance is loaded from
 `patient\knowledge\personality_and_behaviour.md` when the backend starts.
+`backend\knowledge\C_pathologies\blepharitis.md` and `pterygium.md` provide
+the draft structured pathology choices. The generator also uses the supporting
+files in `backend\knowledge\shared` and consultation topics in
+`backend\knowledge\B_experience_and_examination`. The private assistant
+receives the shorter matching summary in `scenario\knowledge` and
+`assistant\knowledge\experience_and_examination.md`. The patient receives
+only that document's marked patient-experience section, in addition to its
+personality guidance and filtered patient-known facts.
+These new files cite the supplied source documents and remain unapproved.
 `assistant\knowledge\example_disease.md` and
 `assessor\knowledge\characteristics.md` preserve the archive's structured data,
 including its 36 scenario records, schema, source references and validation
 report. The assistant reads selected communication guidance and, for the two
 included cases, symptoms and history prompts from the matching condition.
 The assessor reads proposed communication criteria as context for its existing
-rubric. The full files, scenario records and source quotations are not sent to
-the models. The patient never receives these documents.
+rubric. The archive's full files, scenario records and source quotations are
+not sent to the models. The patient does not receive pathology background or
+the assistant-only parts of the communication guide.
+
+The scenario generator builds the case used by the patient, assistant and
+assessor; it is not restricted to the assessor. The separate AI scenario writer
+for other checkup conditions defaults to the assessor's configured model but
+can use `OPENAI_SCENARIO_MODEL` independently. This is a model setting, not
+assessor-only access.
 
 The backend reads these Markdown files at startup; it does not open the ZIP at
 runtime. Malformed or missing active sections prevent startup. The assistant

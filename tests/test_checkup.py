@@ -60,6 +60,14 @@ class CheckupFlowTests(unittest.TestCase):
         gen.assert_not_awaited()
         self.assertEqual(response.json()["source"], "selected")
         self.assertNotIn("clinical_facts", response.json())
+        case = main.SCENARIOS[response.json()["scenario_id"]]["case"]
+        self.assertEqual(case["case_id"], "blepharitis")
+        self.assertIn("disease_severity", case["clinical_state"])
+        with patch.object(main.db, "save_session"):
+            started = self.client.post("/sessions?defer_audio=true", json={"scenario_id": response.json()["scenario_id"]})
+        self.assertEqual(started.status_code, 200)
+        self.assertEqual(main.SESSIONS[started.json()["session_id"]]["case"]["clinical_facts"],
+                         case["clinical_facts"])
 
     def test_other_condition_generates_scenario_and_session_uses_it_with_traits(self):
         cid = self.make_checkup(cond("Anterior blepharitis", True), cond("Dry eye", False))

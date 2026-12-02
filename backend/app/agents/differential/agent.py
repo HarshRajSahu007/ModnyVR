@@ -19,7 +19,7 @@ REFERENCE_RECORDS = [
 
 def patient_settings(case: Dict[str, Any]) -> Dict[str, Any]:
     profile = case.get("patient_profile", {})
-    return {key: profile[key] for key in ("anxiety_level", "cooperation_level", "trait_levels", "personality") if key in profile}
+    return {key: profile[key] for key in ("anxiety_level", "cooperation_level", "trait_levels", "personality", "behaviour_axes") if key in profile}
 
 
 async def differential_analysis(

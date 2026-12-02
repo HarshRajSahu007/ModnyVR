@@ -20,44 +20,44 @@ it continues to use its existing synthetic case files.
 
 ## Scenario index
 
-| Scenario | Clinical configuration | Condition | Profile | Anxiety | Cooperation |
-| --- | --- | --- | --- | --- | --- | --- |
-| SCN001 | CC001 | Anterior Blepharitis | VP001 | low | low |
-| SCN002 | CC001 | Anterior Blepharitis | VP002 | low | moderate |
-| SCN003 | CC001 | Anterior Blepharitis | VP003 | low | high |
-| SCN004 | CC001 | Anterior Blepharitis | VP004 | moderate | low |
-| SCN005 | CC001 | Anterior Blepharitis | VP005 | moderate | moderate |
-| SCN006 | CC001 | Anterior Blepharitis | VP006 | moderate | high |
-| SCN007 | CC001 | Anterior Blepharitis | VP007 | high | low |
-| SCN008 | CC001 | Anterior Blepharitis | VP008 | high | moderate |
-| SCN009 | CC001 | Anterior Blepharitis | VP009 | high | high |
-| SCN010 | CC002 | Pterygium | VP001 | low | low |
-| SCN011 | CC002 | Pterygium | VP002 | low | moderate |
-| SCN012 | CC002 | Pterygium | VP003 | low | high |
-| SCN013 | CC002 | Pterygium | VP004 | moderate | low |
-| SCN014 | CC002 | Pterygium | VP005 | moderate | moderate |
-| SCN015 | CC002 | Pterygium | VP006 | moderate | high |
-| SCN016 | CC002 | Pterygium | VP007 | high | low |
-| SCN017 | CC002 | Pterygium | VP008 | high | moderate |
-| SCN018 | CC002 | Pterygium | VP009 | high | high |
-| SCN019 | CC003 | Pterygium | VP001 | low | low |
-| SCN020 | CC003 | Pterygium | VP002 | low | moderate |
-| SCN021 | CC003 | Pterygium | VP003 | low | high |
-| SCN022 | CC003 | Pterygium | VP004 | moderate | low |
-| SCN023 | CC003 | Pterygium | VP005 | moderate | moderate |
-| SCN024 | CC003 | Pterygium | VP006 | moderate | high |
-| SCN025 | CC003 | Pterygium | VP007 | high | low |
-| SCN026 | CC003 | Pterygium | VP008 | high | moderate |
-| SCN027 | CC003 | Pterygium | VP009 | high | high |
-| SCN028 | CC004 | Pterygium | VP001 | low | low |
-| SCN029 | CC004 | Pterygium | VP002 | low | moderate |
-| SCN030 | CC004 | Pterygium | VP003 | low | high |
-| SCN031 | CC004 | Pterygium | VP004 | moderate | low |
-| SCN032 | CC004 | Pterygium | VP005 | moderate | moderate |
-| SCN033 | CC004 | Pterygium | VP006 | moderate | high |
-| SCN034 | CC004 | Pterygium | VP007 | high | low |
-| SCN035 | CC004 | Pterygium | VP008 | high | moderate |
-| SCN036 | CC004 | Pterygium | VP009 | high | high |
+| Scenario | Clinical configuration | Condition            | Profile | Anxiety  | Cooperation |  |
+| -------- | ---------------------- | -------------------- | ------- | -------- | ----------- | - |
+| SCN001   | CC001                  | Anterior Blepharitis | VP001   | low      | low         |  |
+| SCN002   | CC001                  | Anterior Blepharitis | VP002   | low      | moderate    |  |
+| SCN003   | CC001                  | Anterior Blepharitis | VP003   | low      | high        |  |
+| SCN004   | CC001                  | Anterior Blepharitis | VP004   | moderate | low         |  |
+| SCN005   | CC001                  | Anterior Blepharitis | VP005   | moderate | moderate    |  |
+| SCN006   | CC001                  | Anterior Blepharitis | VP006   | moderate | high        |  |
+| SCN007   | CC001                  | Anterior Blepharitis | VP007   | high     | low         |  |
+| SCN008   | CC001                  | Anterior Blepharitis | VP008   | high     | moderate    |  |
+| SCN009   | CC001                  | Anterior Blepharitis | VP009   | high     | high        |  |
+| SCN010   | CC002                  | Pterygium            | VP001   | low      | low         |  |
+| SCN011   | CC002                  | Pterygium            | VP002   | low      | moderate    |  |
+| SCN012   | CC002                  | Pterygium            | VP003   | low      | high        |  |
+| SCN013   | CC002                  | Pterygium            | VP004   | moderate | low         |  |
+| SCN014   | CC002                  | Pterygium            | VP005   | moderate | moderate    |  |
+| SCN015   | CC002                  | Pterygium            | VP006   | moderate | high        |  |
+| SCN016   | CC002                  | Pterygium            | VP007   | high     | low         |  |
+| SCN017   | CC002                  | Pterygium            | VP008   | high     | moderate    |  |
+| SCN018   | CC002                  | Pterygium            | VP009   | high     | high        |  |
+| SCN019   | CC003                  | Pterygium            | VP001   | low      | low         |  |
+| SCN020   | CC003                  | Pterygium            | VP002   | low      | moderate    |  |
+| SCN021   | CC003                  | Pterygium            | VP003   | low      | high        |  |
+| SCN022   | CC003                  | Pterygium            | VP004   | moderate | low         |  |
+| SCN023   | CC003                  | Pterygium            | VP005   | moderate | moderate    |  |
+| SCN024   | CC003                  | Pterygium            | VP006   | moderate | high        |  |
+| SCN025   | CC003                  | Pterygium            | VP007   | high     | low         |  |
+| SCN026   | CC003                  | Pterygium            | VP008   | high     | moderate    |  |
+| SCN027   | CC003                  | Pterygium            | VP009   | high     | high        |  |
+| SCN028   | CC004                  | Pterygium            | VP001   | low      | low         |  |
+| SCN029   | CC004                  | Pterygium            | VP002   | low      | moderate    |  |
+| SCN030   | CC004                  | Pterygium            | VP003   | low      | high        |  |
+| SCN031   | CC004                  | Pterygium            | VP004   | moderate | low         |  |
+| SCN032   | CC004                  | Pterygium            | VP005   | moderate | moderate    |  |
+| SCN033   | CC004                  | Pterygium            | VP006   | moderate | high        |  |
+| SCN034   | CC004                  | Pterygium            | VP007   | high     | low         |  |
+| SCN035   | CC004                  | Pterygium            | VP008   | high     | moderate    |  |
+| SCN036   | CC004                  | Pterygium            | VP009   | high     | high        |  |
 
 The app uses `medium` where the source says `moderate`. See [characteristics.md](../../assessor/knowledge/characteristics.md) for all personality profiles, communication domains and source references.
 

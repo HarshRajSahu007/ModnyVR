@@ -11,6 +11,11 @@ PersonalityTrait = Literal[
     "calm", "anxious", "reserved", "talkative", "confused", "conservative", "uncooperative",
     "impatient", "forgetful", "hard_of_hearing", "embarrassed",
 ]
+BehaviourAxis = Literal[
+    "verbosity", "openness", "information_preference", "decision_involvement",
+    "initial_trust", "time_pressure", "emotional_expression", "reassurance_preference",
+]
+BehaviourLevel = Literal["low", "medium", "high"]
 
 
 class StartSessionRequest(BaseModel):
@@ -21,6 +26,7 @@ class StartSessionRequest(BaseModel):
     anxiety_level: Literal["low", "medium", "high"] = "high"
     cooperation_level: Optional[Literal["low", "medium", "high"]] = None
     trait_levels: Optional[Dict[PersonalityTrait, Literal["low", "medium", "high"]]] = None
+    behaviour_axes: Optional[Dict[BehaviourAxis, BehaviourLevel]] = None
     student_name: Optional[str] = "Student optometrist"
 
 

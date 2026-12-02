@@ -17,7 +17,10 @@ def exam_findings(case: Dict[str, Any]) -> Dict[str, Any]:
     """What a slit-lamp style look at the eye shows for this case, from the knowledge base. No condition name."""
     key = CONDITION_KEYS.get(case.get("case_id"))
     kb = CONDITIONS.get(key) if key else None
-    signs = list(kb["clinical_signs"].get("general_signs", [])) if kb else []
+    if "clinical_state" in case:
+        signs = case["clinical_state"]["exam_findings"]
+    else:
+        signs = list(kb["clinical_signs"].get("general_signs", [])) if kb else []
     return {"instrument": "Slit-lamp view", "view": EXAM_VIEWS.get(case.get("case_id"), "none"),
             "findings": signs or ["No examination findings are recorded for this case."],
             "source": "Draft clinical knowledge base. Not expert reviewed."}
