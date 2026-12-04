@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api, speak, stopAudio } from "./api.js";
 import Explore, { Quote, ExploreFab } from "./Explore.jsx";
+import VrInfo from "./VrInfo.jsx";
+import { RankFab, RankPage, Toasts, ScannerHUD, XPSummary, CountUp, progress, useProgress, rankOf } from "./Progress.jsx";
 
 const LINKS = [["home", "Home"], ["game", "Consultation"], ["report", "My report"], ["history", "History & progress"]];
 const pretty = s => s.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
@@ -31,6 +33,13 @@ function Eye({ look = [0, 0], size = 260, pupil = 13, view = "none" }) {
   );
 }
 
+// Home hero eye: glances around on its own (animation only; respects reduced motion).
+function IdleEye() {
+  const P = [[0, 0], [0.8, -0.3], [0, 0], [-0.8, 0.2], [0, 0.5], [0, 0]]; const [i, setI] = useState(0);
+  useEffect(() => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI(x => (x + 1) % P.length), 2200); return () => clearInterval(t); }, []);
+  return <Eye size={320} look={P[i]} />;
+}
+
 function Wake({ onReady }) {
   const [state, setState] = useState("waking");
   useEffect(() => { api.wake().then(h => { setState(h.openai_configured ? "ok" : "nokey"); onReady?.(); }).catch(() => setState("down")); }, []);
@@ -51,7 +60,7 @@ function Home() {
           <p className="lead">Interview a virtual patient, decide how anxious and cooperative they are, examine the eye, then get feedback from AI agents that work from a clinical knowledge base.</p>
           <div className="row"><a className="btn" href="#game">Start a consultation</a><a className="btn ghost" href="#history">See my progress</a></div>
         </div>
-        <div className="stage"><Eye size={320} /></div>
+        <div className="stage"><IdleEye /></div>
       </section>
       <Quote />
       <section className="cards">
@@ -60,6 +69,7 @@ function Home() {
           ["03", "Learn from it", "Scored feedback, the conditions the AI agents predict from your findings, the real case revealed afterwards, and your progress over time."]].map(([n, t, d]) =>
           <article key={n} className="card"><span className="kicker">{n}</span><h3>{t}</h3><p>{d}</p></article>)}
       </section>
+      <VrInfo />
       <p className="fine">Synthetic education only. Not for real-patient diagnosis or treatment. Patient speech is AI-generated.</p>
     </>
   );
@@ -190,9 +200,12 @@ function Game({ setReport }) {
   const [muted, setMuted] = useState(false); const [speaking, setSpeaking] = useState(false); const [secsIn, setSecsIn] = useState(0);
   const [rec, setRec] = useState(null); const [level, setLevel] = useState(0); const [recSecs, setRecSecs] = useState(0);
   const end = useRef(); const mutedRef = useRef(false);
+  const [hudOn, setHudOn] = useState(true); const dirs = useRef(new Set()); const fx = useRef({ kind: 0, light: false, analysed: false });
+  const pg = useProgress(), rk = rankOf(pg.xp);
   useEffect(() => { if (end.current) end.current.scrollTop = end.current.scrollHeight; }, [log, busy]);
   useEffect(() => { if (!s) return; const t = setInterval(() => setSecsIn(x => x + 1), 1000); return () => clearInterval(t); }, [s]);
   useEffect(() => () => stopAudio(), []);
+  useEffect(() => { if (s && turns > 0 && rapport > 66) progress.unlock("calm"); }, [rapport, turns]);
   useEffect(() => { api.cases().then(setCases).catch(() => {}); api.traits().then(setKb).catch(() => {}); }, []);
 
   const say = (b64, t, failed, force) => {
@@ -209,10 +222,15 @@ function Game({ setReport }) {
     setAsked([]); setTurns(0); setSecsIn(0); setGuide(null); setLit(false); setLook([0, 0]);
     setNotes(""); setDx(""); setExam(null); setAnalysis(null); setRapport(Math.min(100, { low: 62, medium: 45, high: 30 }[setup.anxiety] + { low: -8, medium: 0, high: 8 }[setup.coop])); setS(r);
     setLog([]); // the student speaks first; the patient only replies
+    progress.begin(); dirs.current = new Set(); fx.current = { kind: 0, light: false, analysed: false };
   });
   const track = q => {
     const hit = TOPICS.filter(([k, , re]) => re.test(q) && !asked.includes(k)).map(([k]) => k);
     setAsked(a => [...a, ...hit]); setTurns(n => n + 1);
+    if (turns === 0) progress.unlock("first_words");
+    if (hit.length) progress.award(10 * hit.length, hit.length > 1 ? `${hit.length} new topics covered` : "New topic covered");
+    if (KIND.test(q) && fx.current.kind < 5) { fx.current.kind++; progress.award(8, "Empathy shown"); progress.unlock("listener"); }
+    if (asked.length + hit.length >= 6) progress.unlock("thorough");
     setRapport(r => Math.max(0, Math.min(100, r + hit.length * 4 + (KIND.test(q) ? 8 : 0) - (q.trim().split(/\s+/).length < 3 && !/^look/i.test(q) ? 3 : 0))));
   };
   const mood = rapport > 66 ? "Relaxed" : rapport > 36 ? "Settling in" : "On edge";
@@ -225,7 +243,10 @@ function Game({ setReport }) {
     const t = r.turn;
     setLog(l => [...l.map(m => m.pid === pid ? { ...m, t: t.student_text } : m), ...(t.patient_text ? [{ who: "patient", t: t.patient_text, a: r.audio_base64 }] : [])]);
     const cmd = (t.student_text.match(/look\s+(up|down|left|right)/i) || [])[1]?.toLowerCase();
-    if (cmd) setLook({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[cmd]);
+    if (cmd) {
+      setLook({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[cmd]);
+      if (!dirs.current.has(cmd)) { dirs.current.add(cmd); progress.award(4, "Gaze: " + cmd, true); if (dirs.current.size === 4) progress.unlock("sweep"); }
+    }
     track(t.student_text);
     if (t.assistant_guidance) setGuide(t.assistant_guidance);
     else if (t.kind === "conversation") { setGuideBusy(true); api.guidance(s.session_id).then(g => setGuide(g.assistant_guidance)).catch(() => {}).finally(() => setGuideBusy(false)); }
@@ -251,15 +272,17 @@ function Game({ setReport }) {
       m.start(); setRec(m);
     } catch { setErr("Microphone access was blocked. Allow it in the browser, or type instead."); }
   };
-  const examine = () => run(async () => { setExam(await api.examine(s.session_id)); setAsked(a => a.includes("exam") ? a : [...a, "exam"]); });
-  const analyse = () => run(async () => { const r = await api.differential(s.session_id); setAnalysis(r.differential); });
-  const penlight = () => { setLit(l => !l); setAsked(a => a.includes("exam") ? a : [...a, "exam"]); };
+  const examine = () => run(async () => { setExam(await api.examine(s.session_id)); setAsked(a => a.includes("exam") ? a : [...a, "exam"]); progress.award(25, "Eye examined"); progress.unlock("sharp"); });
+  const analyse = () => run(async () => { const r = await api.differential(s.session_id); setAnalysis(r.differential); if (!fx.current.analysed) { fx.current.analysed = true; progress.award(15, "Diagnostic analysis run"); progress.unlock("analyst"); } });
+  const penlight = () => { if (!lit && !fx.current.light) { fx.current.light = true; progress.award(10, "Pupil reaction checked"); progress.unlock("light"); } setLit(l => !l); setAsked(a => a.includes("exam") ? a : [...a, "exam"]); };
   const finish = () => run(async () => {
     stopAudio();
     const diffP = api.differential(s.session_id).then(x => x.differential).catch(() => null);
     const r = await api.finish(s.session_id);
+    const sc = Object.values(r.report?.scores ?? {}).filter(v => typeof v === "number");
+    const prog = progress.finish(sc.length ? sc.reduce((a, b) => a + b, 0) / (sc.length * 4) : 0);
     const [rv, df] = await Promise.all([api.review(s.session_id).catch(() => null), diffP]);
-    setReport({ ...r.report, review: rv, differential: df, exam, notes, dx, patient: s.patient, setup, sid: s.session_id, when: new Date().toLocaleString() }); location.hash = "report";
+    setReport({ ...r.report, progress: prog, review: rv, differential: df, exam, notes, dx, patient: s.patient, setup, sid: s.session_id, when: new Date().toLocaleString() }); location.hash = "report";
   });
 
   if (!s) return <Setup st={setup} setSt={setSetup} kb={kb} busy={busy} err={err} onStart={start} />;
@@ -269,7 +292,8 @@ function Game({ setReport }) {
         <div className="who"><Patient rapport={rapport} speaking={speaking} />
           <div><p className="kicker">{s.patient.patient_name}, {s.patient.patient_age}</p><b className="moodtxt">{mood}</b><p className="muted sm">⏱ {fmt(secsIn)} in the room</p></div>
           <button className="icon" onClick={toggleMute} title={muted ? "Unmute patient" : "Mute patient"} aria-label="Toggle patient voice">{muted ? "🔇" : "🔊"}</button></div>
-        <div className={"stage room" + (lit ? " lit" : "")}><span className="lamp" /><Eye look={look} pupil={lit ? 7 : 13} view={exam?.view} /></div>
+        <div className={"stage room" + (lit ? " lit" : "")}><span className="lamp" /><Eye look={look} pupil={lit ? 7 : 13} view={exam?.view} /><ScannerHUD on={hudOn} look={look} lit={lit} examined={!!exam} />
+          <button className={"hudbtn" + (hudOn ? " on" : "")} onClick={() => setHudOn(!hudOn)} aria-pressed={hudOn} aria-label="Toggle scanner overlay" title="Toggle scanner overlay">◎</button></div>
         <button className="btn ghost sm" style={{ width: "100%", marginTop: 10 }} onClick={penlight}>{lit ? "💡 Penlight off" : "🔦 Shine penlight (check pupil reaction)"}</button>
         <div className="row" style={{ marginTop: 8 }}><button className="btn sm" disabled={busy || !!exam} onClick={examine}>{exam ? "✓ Eye examined" : "🔍 Examine the eye"}</button>
           <button className="btn ghost sm" disabled={busy || turns < 1} onClick={analyse} title="Needs at least one question">Analyse findings</button></div>
@@ -280,6 +304,7 @@ function Game({ setReport }) {
             <button key={i} className={"padbtn p" + i} disabled={busy} onClick={() => c ? send(null, c) : setLook(v)}>{a}</button>)}
         </div>
         <div className="hud"><div className="meter"><span>Patient at ease</span><i><u style={{ width: rapport + "%" }} /></i></div>
+          <div className="meter xpm"><span>Session +{pg.session.xp} XP · {rk.name}</span><i><u style={{ width: rk.pct + "%" }} /></i></div>
           <h4>Case notes · {asked.length}/{TOPICS.length} · {turns} turns</h4>
           <ul className="quest">{TOPICS.map(([k, l]) => <li key={k} className={asked.includes(k) ? "done" : ""}>{l}</li>)}</ul></div>
         <button className="btn ghost" disabled={busy} onClick={finish}>End and get feedback</button>
@@ -341,7 +366,8 @@ function Report({ r }) {
   return (
     <section className="panel report">
       <p className="kicker">Your feedback{r.when ? " · " + r.when : ""}</p><h2>How it went</h2>
-      <div className="totalrow"><span className="bignum">{scoredEntries.length ? <>{total}<small>/{max}</small></> : "N/A"}</span><p>{r.overall_summary}<br /><small>{scoreSummary}. Scores are formative feedback, not a formal grade.</small></p></div>
+      <div className="totalrow"><span className="bignum">{scoredEntries.length ? <><CountUp to={total} /><small>/{max}</small></> : "N/A"}</span><p>{r.overall_summary}<br /><small>{scoreSummary}. Scores are formative feedback, not a formal grade.</small></p></div>
+      {r.progress && <XPSummary p={r.progress} />}
       <div className="scores">{scoreEntries.map(([k, v]) => <div key={k}><span>{pretty(k)}</span><i><u style={{ width: typeof v === "number" ? v * 25 + "%" : "0%" }} /></i><b>{typeof v === "number" ? `${v}/4` : "N/A"}</b></div>)}</div>
       {r.differential && <div className="predict"><p className="kicker">Predicted conditions</p><h3>What the evidence points to</h3><DiffView d={r.differential} actual={rv?.condition} /></div>}
       <h4>What you did well</h4><List items={r.strengths} />
@@ -422,8 +448,10 @@ export default function App() {
         <ul className={open ? "open" : ""}>{LINKS.map(([k, l]) => <li key={k}><a className={page === k ? "active" : ""} href={"#" + k}>{l}</a></li>)}</ul>
         <div className="tools"><Kebab /><button className="burger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button></div></nav>
       <Wake />
+      <Toasts />
       {page !== "explore" && <ExploreFab />}
-      <main>{{ home: <Home />, game: <Game setReport={setReport} />, report: <Report r={report} />, history: <History setReport={setReport} />, explore: <Explore /> }[page] || <Home />}</main>
+      {page !== "rank" && <RankFab />}
+      <main>{{ home: <Home />, game: <Game setReport={setReport} />, report: <Report r={report} />, history: <History setReport={setReport} />, explore: <Explore />, rank: <RankPage /> }[page] || <Home />}</main>
     </>
   );
 }
