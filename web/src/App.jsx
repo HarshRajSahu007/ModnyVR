@@ -255,22 +255,43 @@ function Game({ setReport }) {
   const mic = async () => {
     if (rec) { rec.stop(); return; }
     setErr(""); stopAudio(); setSpeaking(false);
+    let stream;
+    let ctx;
+    let tick;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
-      const buf = new Uint8Array(an.fftSize); let peak = 0; const t0 = Date.now();
-      const tick = setInterval(() => { an.getByteTimeDomainData(buf); let v = 0; for (const x of buf) v = Math.max(v, Math.abs(x - 128) / 128); peak = Math.max(peak, v); setLevel(v); setRecSecs(Math.round((Date.now() - t0) / 1000)); }, 100);
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : undefined;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setErr("Microphone recording requires a secure browser connection. Use HTTPS or type instead.");
+        return;
+      }
+      ctx = new AudioContext();
+      if (ctx.state === "suspended") await ctx.resume();
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize); const t0 = Date.now();
+      tick = setInterval(() => { an.getByteTimeDomainData(buf); let v = 0; for (const x of buf) v = Math.max(v, Math.abs(x - 128) / 128); setLevel(v); setRecSecs(Math.round((Date.now() - t0) / 1000)); }, 100);
+      const mimeType = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"]
+        .find(type => MediaRecorder.isTypeSupported(type));
       const m = new MediaRecorder(stream, mimeType ? { mimeType } : undefined), parts = [];
+      const recordedType = (m.mimeType || mimeType || "audio/webm").split(";")[0];
       m.ondataavailable = e => e.data.size && parts.push(e.data);
       m.onstop = () => {
         clearInterval(tick); stream.getTracks().forEach(t => t.stop()); ctx.close(); setRec(null); setLevel(0); setRecSecs(0);
         if (Date.now() - t0 < 900) return setErr("That was too short. Press the mic, speak, then press Stop.");
-        if (peak < 0.04) return setErr("I couldn't hear anything. Check that the right microphone is selected in your browser, and speak closer to it.");
-        send(new File(parts, "turn.webm", { type: "audio/webm" }));
+        if (!parts.length) return setErr("No audio was captured. Check that the right microphone is selected in your browser, or type instead.");
+        const ext = recordedType === "audio/mp4" ? "mp4" : recordedType === "audio/ogg" ? "ogg" : "webm";
+        send(new File(parts, `turn.${ext}`, { type: recordedType }));
       };
       m.start(); setRec(m);
-    } catch { setErr("Microphone access was blocked. Allow it in the browser, or type instead."); }
+    } catch (error) {
+      if (tick) clearInterval(tick);
+      stream?.getTracks().forEach(track => track.stop());
+      if (ctx && ctx.state !== "closed") ctx.close();
+      setErr(error.name === "NotAllowedError"
+        ? "Microphone access was blocked. Allow it in the browser, or type instead."
+        : error.name === "NotFoundError"
+          ? "No microphone was found. Connect one or type instead."
+          : "Could not start microphone recording. Check your browser microphone settings, or type instead.");
+    }
   };
   const examine = () => run(async () => { setExam(await api.examine(s.session_id)); setAsked(a => a.includes("exam") ? a : [...a, "exam"]); progress.award(25, "Eye examined"); progress.unlock("sharp"); });
   const analyse = () => run(async () => { const r = await api.differential(s.session_id); setAnalysis(r.differential); if (!fx.current.analysed) { fx.current.analysed = true; progress.award(15, "Diagnostic analysis run"); progress.unlock("analyst"); } });
